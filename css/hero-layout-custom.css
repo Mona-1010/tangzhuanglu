@@ -1,0 +1,8 @@
+
+.hero__subtitle{font-size:18px !important;}
+.hero__lede{translate:0px 27px !important;font-size:16px !important;}
+.hero__body p:nth-child(2){translate:0px 41px !important;font-size:16px !important;}
+.hero__body p:nth-child(3){translate:0px 51px !important;font-size:16px !important;}
+.hero__coda{translate:0px 53px !important;font-size:18px !important;width:758px !important;max-width:none !important;line-height:1.95 !important;letter-spacing:3px !important;}
+.hero__figure--standing{translate:22px 0px !important;}
+.hero__figure--seated{translate:-102px 110px !important;scale:1.26 !important;}

@@ -1,0 +1,248 @@
+/* ==========================================================================
+   eras.css — 妆史：五个闭合卷轴入口 + 「进入镜前梳妆」
+   ========================================================================== */
+
+.eras {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 4.8vh, 64px);
+  padding: clamp(52px, 7vh, 96px) clamp(16px, 3vw, 56px) clamp(40px, 6vh, 84px);
+}
+
+/* 卷轴背后一层极淡的墨气，让浅色卷轴从宣纸上浮出来 */
+.eras::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: min(1260px, 86vw);
+  height: min(760px, 76vh);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(50% 50% at 50% 50%,
+    rgba(96, 72, 44, 0.075) 0%,
+    rgba(96, 72, 44, 0.035) 44%,
+    rgba(96, 72, 44, 0.000) 74%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ---------- 卷轴列 ---------- */
+
+.eras__row {
+  --scroll-h: clamp(360px, 58vh, 720px);
+  --scroll-gap: clamp(20px, 6.6vw, 194px);
+
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--scroll-gap);
+  width: 100%;
+}
+
+.scroll-item {
+  --k: 1;
+  --body-w: calc(var(--scroll-h) * var(--closed-body-ratio));
+
+  position: relative;
+  display: block;
+  width: var(--body-w);
+  /* 为绝对定位的穗子预留纵向空间 */
+  margin-bottom: calc(var(--scroll-h) * var(--closed-tassel-ratio));
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transform: translate3d(0, 0, 0);
+  transition: transform 900ms var(--ease-soft), filter 900ms var(--ease-soft);
+  filter: drop-shadow(0 10px 16px rgba(74, 52, 28, 0.22));
+}
+
+.scroll-item__body {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--scroll-h);
+}
+
+.scroll-item__body img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  /* 让卷轴比背景纸略亮一点，形成前后层次 */
+  filter: brightness(1.045) saturate(1.05) contrast(1.02);
+}
+
+/* 穗子独立成层，便于轻微摆动 */
+.scroll-item__tassel {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 0;
+  transform: rotate(0deg) scaleY(var(--k, 1));
+  transition: transform 1400ms var(--ease-soft);
+  pointer-events: none;
+}
+
+.scroll-item__tassel img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 时期名称：卷轴表面唯一允许竖排的文字 */
+.scroll-item__label {
+  position: absolute;
+  left: 50%;
+  top: 23%;
+  transform: translateX(-50%);
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-body);
+  font-size: clamp(24px, calc(var(--scroll-h) * 0.066), 50px);
+  line-height: 1.12;
+  letter-spacing: 0.08em;
+  color: #4a3722;
+  text-shadow: 0 0 1px rgba(74, 55, 34, 0.28);
+  pointer-events: none;
+  transition: color 700ms var(--ease-soft), letter-spacing 900ms var(--ease-soft);
+}
+
+/* 逐卷一点色调差异，避免五个卷轴像同一张图复制 */
+.scroll-item:nth-child(1) .scroll-item__body img { filter: brightness(1.035) saturate(1.03) contrast(1.02); }
+.scroll-item:nth-child(2) .scroll-item__body img { filter: brightness(1.062) saturate(1.07) contrast(1.03); }
+.scroll-item:nth-child(3) .scroll-item__body img { filter: brightness(1.022) saturate(1.02) contrast(1.01); }
+.scroll-item:nth-child(4) .scroll-item__body img { filter: brightness(1.052) saturate(1.05) contrast(1.02); }
+.scroll-item:nth-child(5) .scroll-item__body img { filter: brightness(1.044) saturate(1.09) contrast(1.03); }
+
+/* 悬停：轻微抬升 + 阴影加深 + 穗子摆动 */
+.scroll-item:hover,
+.scroll-item:focus-visible {
+  transform: translate3d(0, -13px, 0);
+  filter: drop-shadow(0 24px 30px rgba(74, 52, 28, 0.30));
+}
+
+.scroll-item:hover .scroll-item__tassel,
+.scroll-item:focus-visible .scroll-item__tassel {
+  animation: tassel-sway 4.6s var(--ease-soft) infinite alternate;
+}
+
+.scroll-item:hover .scroll-item__label,
+.scroll-item:focus-visible .scroll-item__label {
+  color: #382814;
+}
+
+.scroll-item:active {
+  transform: translate3d(0, -7px, 0);
+}
+
+@keyframes tassel-sway {
+  from { transform: rotate(-1.5deg) scaleY(var(--k, 1)); }
+  to   { transform: rotate(1.8deg) scaleY(var(--k, 1)); }
+}
+
+/* 逐个淡入 */
+.eras__row .scroll-item {
+  opacity: 0;
+  transform: translate3d(0, 34px, 0);
+  transition: opacity 1200ms var(--ease-out), transform 1200ms var(--ease-out),
+              filter 900ms var(--ease-soft);
+}
+
+.eras__row.is-in .scroll-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.eras__row .scroll-item:nth-child(1) { transition-delay: 40ms; }
+.eras__row .scroll-item:nth-child(2) { transition-delay: 170ms; }
+.eras__row .scroll-item:nth-child(3) { transition-delay: 300ms; }
+.eras__row .scroll-item:nth-child(4) { transition-delay: 430ms; }
+.eras__row .scroll-item:nth-child(5) { transition-delay: 560ms; }
+
+/* 悬停位移不能被淡入规则覆盖 */
+.eras__row.is-in .scroll-item:hover,
+.eras__row.is-in .scroll-item:focus-visible { transform: translate3d(0, -13px, 0); }
+
+/* ---------- 进入镜前梳妆 ---------- */
+
+.eras__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2.2vh, 24px);
+}
+
+.eras__thread {
+  width: 1px;
+  height: clamp(24px, 5vh, 62px);
+  background: linear-gradient(180deg, rgba(90, 74, 52, 0), rgba(90, 74, 52, 0.30));
+}
+
+.eras__enter {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px 6px;
+  color: var(--ink-700);
+  transition: color 600ms var(--ease-soft);
+}
+
+.eras__enter-text {
+  position: relative;
+  font-size: clamp(15px, 1.2vw, 20px);
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+}
+
+.eras__enter-text::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 0;
+  height: 1px;
+  background: var(--cinnabar-30);
+  transform: translateX(-50%);
+  transition: width 700ms var(--ease-soft);
+}
+
+.eras__enter:hover { color: var(--ink-900); }
+.eras__enter:hover .eras__enter-text::after { width: calc(100% - 0.34em); }
+
+.eras__enter-note {
+  font-size: clamp(11px, 0.8vw, 13px);
+  letter-spacing: 0.14em;
+  color: var(--ink-400);
+}
+
+/* ---------- 窄屏：卷轴换行 ---------- */
+
+@media (max-width: 1180px) {
+  .eras__row {
+    --scroll-h: clamp(320px, 46vh, 560px);
+    --scroll-gap: clamp(14px, 2.4vw, 40px);
+  }
+}
+
+@media (max-width: 900px) {
+  .eras__row {
+    --scroll-h: clamp(238px, 44vw, 430px);
+    --scroll-gap: clamp(8px, 1.9vw, 24px);
+    flex-wrap: wrap;
+    column-gap: var(--scroll-gap);
+    row-gap: clamp(26px, 5vw, 44px);
+  }
+}

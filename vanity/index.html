@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>唐妆录 · 梳妆</title>
+    <meta
+      name="description"
+      content="《妆奁千年》唐代互动梳妆页面：在一幅唐风妆台画卷中点击妆具，逐层展开器物介绍、择选妆容，并在同一面铜镜中实时看到梳妆变化。"
+    />
+    <meta name="theme-color" content="#eec9ad" />
+    <link rel="icon" href="data:," />
+
+    <link rel="preload" as="image" href="assets/tang/scene/study.png" />
+    <link rel="preload" as="image" href="assets/tang/portrait/bare.png" />
+    <link rel="stylesheet" href="src/styles/theme.css" />
+    <link rel="stylesheet" href="src/styles/tang.css" />
+  </head>
+  <body>
+    <noscript>
+      <p style="padding: 24px; font-family: serif">
+        本页需要启用 JavaScript 才能进入唐代梳妆场景。
+      </p>
+    </noscript>
+    <!-- 妆容状态序列化（站点根目录共享实现），须先于离线入口加载 -->
+    <script defer src="../js/lib/tangState.js"></script>
+    <script defer src="src/site.bundle.js"></script>
+  </body>
+</html>

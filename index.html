@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>唐妆录 · 唐代女性妆饰文化数字互动网站</title>
+<meta name="description" content="唐妆录：以传世绘画、墓葬壁画、考古实物与文献为依据，呈现唐代女性的妆容、发式、发饰与梳妆用具。">
+<meta name="theme-color" content="#e2d4bd">
+
+<link rel="preload" as="image" href="assets/img/paper-mountain.jpg">
+<link rel="preload" as="image" href="assets/img/lady-standing.png">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/hero.css">
+<link rel="stylesheet" href="css/eras.css">
+<link rel="stylesheet" href="css/viewer.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/hero-tuning.css">
+<link rel="stylesheet" href="css/hero-layout-custom.css">
+</head>
+
+<body>
+
+<!-- ==========================================================================
+     图层 0 · 宣纸淡墨山影
+     固定在视口内，首页与妆史共用，纵向滚动时纸张保持连续。
+     ========================================================================== -->
+<div class="paper-stage" aria-hidden="true">
+  <div class="paper-stage__art" data-bg-layer></div>
+  <div class="paper-stage__grain"></div>
+  <div class="paper-stage__vignette"></div>
+</div>
+
+<!-- ==========================================================================
+     固定导航（站点接口层，后续并入梳妆台站点时只需替换 href）
+     ========================================================================== -->
+<header class="site-nav" id="site-nav">
+  <nav aria-label="主导航">
+    <ul class="site-nav__list">
+      <li><a class="site-nav__link is-active" href="#top" data-nav="home">首页</a></li>
+      <li><a class="site-nav__link" href="#zaoshi" data-nav="eras">妆史</a></li>
+      <li><a class="site-nav__link" href="shuzhuang.html" data-nav="vanity">梳妆</a></li>
+      <li><span class="site-nav__item" data-route="about" title="结篇页面请通过梳妆流程进入">结篇</span></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main">
+
+  <!-- ========================================================================
+       第一部分 · 首页序言
+       图层自下而上：宣纸（全局）→ 人物 → 文字 → 下箭头
+       ======================================================================== -->
+  <section class="hero" id="top" data-section="home">
+
+    <div class="hero__scene">
+      <figure class="hero__figure hero__figure--standing" data-parallax data-speed="0.52">
+        <img src="assets/img/lady-standing.png"
+             alt="红裙站姿仕女像" width="333" height="991"
+             decoding="async" fetchpriority="high">
+      </figure>
+      <figure class="hero__figure hero__figure--seated" data-parallax data-speed="0.58">
+        <img src="assets/img/lady-seated.png"
+             alt="坐姿仕女像" width="490" height="828"
+             decoding="async">
+      </figure>
+    </div>
+
+    <div class="hero__text" data-parallax data-speed="0.20" data-fade="0.62">
+      <h1 class="hero__title">唐妆录</h1>
+      <p class="hero__subtitle">唐代女性妆饰文化数字互动网站</p>
+      <span class="hero__rule" aria-hidden="true"></span>
+
+      <div class="hero__body">
+        <p class="hero__lede">妆饰，是日常生活的一部分，也是窥见时代风貌的一扇窗口。</p>
+        <p>从初唐的清雅素妆，到盛唐的丰润明丽，再到中晚唐多样而繁复的妆饰风尚，唐代女性的一眉一黛、一簪一髻，在近三百年的历史中不断演变。妆饰的变化不仅体现了女性对美的追求，也折射出社会生活、文化交流与时代审美的变迁。</p>
+        <p>本网站以传世绘画、墓葬壁画、考古实物及相关文献为依据，结合数字化图像复原与互动体验，呈现唐代女性的妆容、发式、发饰与梳妆用具。</p>
+      </div>
+
+      <p class="hero__coda">愿以一面妆镜，照见千年前的容颜，亦照见容颜背后的大唐。</p>
+    </div>
+
+    <a class="hero__arrow" href="#zaoshi" aria-label="向下浏览妆史导览">
+      <svg viewBox="0 0 28 16" aria-hidden="true" focusable="false">
+        <path d="M2 2 L14 13 L26 2" fill="none" stroke="currentColor"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+
+  </section>
+
+  <!-- ========================================================================
+       第二部分 · 妆史导览
+       五个闭合卷轴由 js/data/eras.js 渲染，点击后展开共用画卷模板。
+       ======================================================================== -->
+  <section class="eras" id="zaoshi" data-section="eras" aria-labelledby="eras-heading">
+    <h2 class="visually-hidden" id="eras-heading">唐代妆史五个时期的卷轴导览</h2>
+
+    <div class="eras__row" id="eras-row"><!-- 卷轴由 JS 注入 --></div>
+
+    <div class="eras__foot">
+      <span class="eras__thread" aria-hidden="true"></span>
+      <a class="eras__enter" href="shuzhuang.html">
+        <span class="eras__enter-text">进入镜前梳妆</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<!-- ==========================================================================
+     展开卷轴
+     —— 共用模板；轴杆从中间向两端移动，纸面按需揭示。
+     ========================================================================== -->
+<div class="viewer" id="viewer" role="dialog" aria-modal="false"
+     aria-labelledby="viewer-title" hidden>
+  <div class="viewer__veil" data-viewer-close><div class="paper-stage__art"></div><div class="paper-stage__grain"></div><div class="paper-stage__vignette"></div></div>
+
+  <div class="viewer__frame">
+    <div class="unroll" id="unroll">
+      <div class="unroll__paper">
+        <div class="sheet" id="sheet"><!-- 内容由 JS 依数据渲染 --></div>
+      </div>
+      <div class="unroll__rod unroll__rod--left" aria-hidden="true">
+        <img src="assets/img/scroll-open-rod-left.png" alt="">
+      </div>
+      <div class="unroll__rod unroll__rod--right" aria-hidden="true">
+        <img src="assets/img/scroll-open-rod-right.png" alt="">
+      </div>
+    </div>
+  </div>
+
+  <!-- 窄屏：卷轴保持比例作为图形，正文改在此处呈现（与画卷模板同源） -->
+  <div class="sheet-mobile" id="sheet-mobile"></div>
+
+  <button class="viewer__step viewer__step--prev" type="button" data-era-step="-1" aria-label="上一时期">
+    <svg viewBox="0 0 17 30" aria-hidden="true" focusable="false">
+      <path d="M13 2 L4 15 L13 28" fill="none" stroke="currentColor"
+            stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <button class="viewer__step viewer__step--next" type="button" data-era-step="1" aria-label="下一时期">
+    <svg viewBox="0 0 17 30" aria-hidden="true" focusable="false">
+      <path d="M4 2 L13 15 L4 28" fill="none" stroke="currentColor"
+            stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <button class="viewer__close" type="button" data-viewer-close>
+    <span>收起</span>
+    <span class="viewer__close-line" aria-hidden="true"></span>
+  </button>
+</div>
+
+<!-- ==========================================================================
+     脚本：数据 → 模块 → 启动（经典脚本，便于本地双击直接打开）
+     ========================================================================== -->
+<script src="js/data/eras.js"></script>
+<script src="js/data/site.js"></script>
+<script src="js/lib/dom.js"></script>
+<script src="js/modules/parallax.js"></script>
+<script src="js/modules/nav.js"></script>
+<script src="js/modules/eras.js"></script>
+<script src="js/modules/sound.js"></script>
+<script src="js/modules/viewer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

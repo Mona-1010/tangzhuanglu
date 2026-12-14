@@ -1,0 +1,16 @@
+{
+  "name": "jingzhaodatang",
+  "private": true,
+  "version": "1.1.0",
+  "description": "《妆奁千年》唐代互动梳妆页面（纯静态，无构建步骤，可直接部署 GitHub Pages）",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs 5173",
+    "start": "node server.mjs 5173",
+    "preview": "node server.mjs 4173",
+    "build:local": "node tools/build-local.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

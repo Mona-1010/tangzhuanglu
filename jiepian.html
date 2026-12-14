@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一镜照千年 · 唐妆录 · 结篇</title>
+<meta name="description" content="《唐妆录》结篇：在镜中留住您的唐妆，并回望唐代妆饰与时代、生活、历史的关联。">
+<meta name="theme-color" content="#e2d4bd">
+
+<link rel="preload" as="image" href="assets/img/paper-mountain.jpg">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/jiepian.css">
+</head>
+
+<body class="jp">
+
+<!-- 与首页共用的宣纸淡墨底图：同一张素材、同一套图层 -->
+<div class="paper-stage" aria-hidden="true">
+  <div class="paper-stage__art"></div>
+  <div class="paper-stage__grain"></div>
+  <div class="paper-stage__vignette"></div>
+</div>
+
+<!-- 顶部导航：与首页、梳妆台同一套样式；「梳妆」的地址由脚本补上当前妆容 -->
+<header class="site-nav" id="site-nav">
+  <nav aria-label="主导航">
+    <ul class="site-nav__list">
+      <li><a class="site-nav__link" href="index.html#top" data-nav="home">首页</a></li>
+      <li><a class="site-nav__link" href="index.html#zaoshi" data-nav="eras">妆史</a></li>
+      <li><a class="site-nav__link" href="shuzhuang.html" data-nav="vanity" id="jp-nav-vanity">梳妆</a></li>
+      <li><a class="site-nav__link is-active" href="jiepian.html" data-nav="finale" aria-current="page">结篇</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main" class="jp-main">
+  <div class="jp-stage">
+
+    <!-- ==================================================================
+         左 · 用户的唐妆作品：与梳妆台铜镜同一套坐标与镜面形状
+         ================================================================== -->
+    <section class="jp-art" aria-labelledby="jp-art-title">
+      <header class="jp-art__head jp-anim" style="--jp-delay: 120ms">
+        <p class="jp-art__kicker">
+          <span class="jp-art__kicker-mark" aria-hidden="true"></span>
+          第三部分 · 结篇
+          <span class="jp-art__kicker-mark jp-art__kicker-mark--r" aria-hidden="true"></span>
+        </p>
+        <h2 class="jp-art__title" id="jp-art-title">您的唐妆</h2>
+        <p class="jp-art__aside">依君所择 · 镜中妆成</p>
+      </header>
+
+      <figure class="jp-mirror jp-anim" style="--jp-delay: 240ms">
+        <div class="jp-mirror__plate">
+          <div class="jp-mirror__glass" id="jp-glass">
+            <div class="jp-portrait" id="jp-portrait"></div>
+            <span class="jp-mirror__glint" aria-hidden="true"></span>
+            <span class="jp-mirror__sheen" aria-hidden="true"></span>
+            <span class="jp-mirror__vignette" aria-hidden="true"></span>
+            <span class="jp-mirror__seal" aria-hidden="true">照</span>
+          </div>
+          <svg class="jp-mirror__rim" id="jp-rim" aria-hidden="true" focusable="false"></svg>
+        </div>
+        <figcaption class="jp-caption">
+          <span class="jp-caption__label">妆　样</span>
+          <span class="jp-caption__items" id="jp-swatches" aria-live="polite"></span>
+        </figcaption>
+      </figure>
+
+      <div class="jp-art__acts jp-anim" style="--jp-delay: 620ms">
+        <button class="jp-btn" type="button" id="jp-save">
+          <span class="jp-btn__icon" aria-hidden="true">
+            <svg viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.1"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 1.2 V9.4 M2.4 6 L6 9.6 L9.6 6 M1.4 12.6 H10.6"/>
+            </svg>
+          </span>
+          <span class="jp-btn__label">保存形象</span>
+        </button>
+        <span class="jp-art__note" id="jp-note">导出透明背景 PNG</span>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         右 · 结篇正文：三个小标题 + 结语 + 收束句
+         ================================================================== -->
+    <section class="jp-text" aria-labelledby="jp-title">
+      <p class="jp-text__kicker jp-anim" style="--jp-delay: 200ms">唐 · 妆饰 · 结篇</p>
+      <h1 class="jp-text__title jp-anim" id="jp-title" style="--jp-delay: 260ms">一镜照千年</h1>
+      <div class="jp-text__rule jp-anim" style="--jp-delay: 330ms" aria-hidden="true"><span></span></div>
+
+      <div class="jp-notes">
+        <article class="jp-note jp-anim" style="--jp-delay: 400ms">
+          <h3 class="jp-note__title">
+            <span class="jp-note__mark" aria-hidden="true"></span>妆容之变，时代之影
+          </h3>
+          <p>近三百年的大唐，并非一幅凝固不变的盛世图景。从初唐的清雅到盛唐的丰丽，再到中晚唐审美趣味的转变，妆饰始终随着时代的脉搏而演进。眉黛的浓淡、花钿的形制、发髻的高低，在方寸之间留下了历史流动的痕迹。</p>
+        </article>
+
+        <article class="jp-note jp-anim" style="--jp-delay: 480ms">
+          <h3 class="jp-note__title">
+            <span class="jp-note__mark" aria-hidden="true"></span>方寸之间，可见大唐
+          </h3>
+          <p>历史不仅书写于典章制度与王朝兴替之中，也沉淀于日常生活的物质细节。一面铜镜、一匣脂粉、一支金钗，皆是连接古人与今人的文化媒介。透过这些细微而具体的物象，我们得以窥见唐代的社会风尚、文化交融与审美秩序，重新理解宏大历史之下鲜活的生活世界。</p>
+        </article>
+
+        <article class="jp-note jp-anim" style="--jp-delay: 560ms">
+          <h3 class="jp-note__title">
+            <span class="jp-note__mark" aria-hidden="true"></span>由观史而入史
+          </h3>
+          <p>《唐妆录》尝试以数字技术重新联结古代文献、传世绘画与出土文物，将分散的历史知识转化为可感知、可探索的互动体验。这并非对古代妆饰的简单再现，而是一次从史料到数字复原、从知识阅读到主动探索的转译。</p>
+        </article>
+      </div>
+
+      <p class="jp-outro jp-anim" style="--jp-delay: 620ms">愿这段短暂的镜前之旅，能让您对唐代妆饰及其背后的历史文化多一分了解，也为您认识历史提供一个新的视角。</p>
+
+      <p class="jp-coda jp-anim" style="--jp-delay: 690ms">
+        妆成于镜前，史见于方寸。<span class="jp-coda__seal" aria-hidden="true">唐</span>
+      </p>
+
+      <div class="jp-text__acts jp-anim" style="--jp-delay: 770ms">
+        <button class="jp-btn jp-btn--ghost" type="button" id="jp-back">
+          <span class="jp-btn__arrow" aria-hidden="true">←</span>
+          <span>重返镜前</span>
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <p class="jp-foot jp-anim" style="--jp-delay: 860ms">
+    <span class="jp-foot__rule" aria-hidden="true"></span>
+    <span>唐妆录 · 妆奁千年　镜照大唐</span>
+    <span class="jp-foot__rule" aria-hidden="true"></span>
+  </p>
+</main>
+
+<!-- 入场帘幕：纸面显影，脚本失效时也会自行淡出 -->
+<div class="jp-veil" aria-hidden="true"></div>
+
+<!-- 脚本：状态 → 展镜 → 保存 / 返回 -->
+<script src="js/lib/dom.js"></script>
+<script src="js/lib/tangState.js"></script>
+<script src="vanity/src/jiepian.bundle.js"></script>
+<script src="js/modules/jiepian.js"></script>
+</body>
+</html>

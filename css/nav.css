@@ -1,0 +1,88 @@
+/* ==========================================================================
+   nav.css — 右上固定导航
+   ========================================================================== */
+
+.site-nav {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 80;
+  padding: clamp(18px, 2.8vh, 34px) var(--hero-gutter) 0 0;
+  display: flex;
+  justify-content: flex-end;
+  transition: opacity 600ms var(--ease-soft);
+}
+
+.site-nav__list {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(16px, 2.1vw, 40px);
+}
+
+.site-nav__link,
+.site-nav__item {
+  position: relative;
+  display: inline-block;
+  padding: 6px 0 9px;
+  font-family: var(--font-body);
+  font-size: clamp(12.5px, 0.94vw, 15.5px);
+  letter-spacing: 0.30em;
+  text-indent: 0.30em;
+  color: var(--ink-600);
+  white-space: nowrap;
+  transition: color 520ms var(--ease-soft);
+}
+
+/* 选中态：字色加深 + 一道朱砂细线 */
+.site-nav__link::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0;
+  height: 1px;
+  background: var(--cinnabar-30);
+  transform: translateX(-50%);
+  transition: width 620ms var(--ease-soft), opacity 620ms var(--ease-soft);
+  opacity: 0;
+}
+
+.site-nav__link:hover { color: var(--ink-800); }
+
+.site-nav__link.is-active { color: var(--ink-900); }
+
+.site-nav__link.is-active::after {
+  width: calc(100% - 0.30em);
+  opacity: 1;
+}
+
+/* 梳妆 / 关于：本阶段只预留接口，不跳转 */
+.site-nav__item {
+  color: var(--ink-400);
+  cursor: default;
+}
+
+.site-nav__item::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 4px;
+  height: 1px;
+  background: var(--ink-300);
+  transform: translateX(-50%);
+  opacity: 0.7;
+}
+
+/* 卷轴展开时让出画面 */
+html.is-viewing .site-nav {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (max-width: 720px) {
+  .site-nav { padding-right: 20px; }
+  .site-nav__list { gap: 14px; }
+  .site-nav__link,
+  .site-nav__item { letter-spacing: 0.2em; text-indent: 0.2em; }
+}

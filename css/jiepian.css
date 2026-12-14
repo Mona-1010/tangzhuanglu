@@ -1,0 +1,691 @@
+/* ==========================================================================
+   jiepian.css — 第三部分 · 结篇「一镜照千年」
+   --------------------------------------------------------------------------
+   纸色、墨色、朱砂与铜金全部沿用 tokens.css 的既有变量；
+   背景沿用首页的宣纸淡墨固定图层（.paper-stage），不另做底图。
+   左侧「您的唐妆」用镜缘展陈，右侧为结篇正文。
+   ========================================================================== */
+
+body.jp {
+  /* 展镜开口的直径（决定整个左栏的尺度） */
+  --jp-frame: clamp(268px, min(49vh, 40vw), 560px);
+  /* 镜缘外扩比例，与 js 中 buildRim 的 0.052 对应，这里只用于预留空白 */
+  --jp-rim-space: 0.06;
+  min-height: 100vh;
+  background: var(--paper-300);
+}
+
+/* ============================== 版面骨架 ============================== */
+
+.jp-main {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 2.4vh, 30px);
+  padding: clamp(54px, 6.8vh, 92px) clamp(22px, 4vw, 76px) clamp(38px, 5vh, 64px);
+}
+
+.jp-stage {
+  width: min(1520px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  gap: clamp(24px, 3.2vw, 60px);
+  align-items: center;
+}
+
+/* ============================== 左侧 · 您的唐妆 ============================== */
+
+.jp-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.jp-art__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.jp-art__kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 0.9vw, 14px);
+  font-size: clamp(10px, 0.76vw, 12px);
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: var(--ink-400);
+}
+
+.jp-art__kicker-mark {
+  width: clamp(16px, 1.9vw, 30px);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(154, 120, 70, 0), rgba(154, 120, 70, 0.5));
+}
+
+.jp-art__kicker-mark--r {
+  background: linear-gradient(90deg, rgba(154, 120, 70, 0.5), rgba(154, 120, 70, 0));
+}
+
+.jp-art__title {
+  margin-top: clamp(6px, 0.9vh, 12px);
+  font-family: var(--font-title);
+  font-size: clamp(24px, 2vw, 36px);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: var(--ink-900);
+}
+
+.jp-art__aside {
+  font-size: clamp(10.5px, 0.78vw, 12.5px);
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: rgba(156, 78, 55, 0.72);
+}
+
+/* ---------- 展镜 ---------- */
+
+.jp-mirror {
+  position: relative;
+  margin: clamp(4px, 0.8vh, 10px) 0 0;
+  width: var(--jp-frame);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.jp-mirror__plate {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  margin: calc(var(--jp-frame) * var(--jp-rim-space));
+}
+
+/* 镜后的一点暖光，让人物从纸面上浮出来 */
+.jp-mirror__plate::before {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  z-index: -1;
+  background: radial-gradient(
+    50% 50% at 50% 52%,
+    rgba(120, 92, 58, 0.16) 0%,
+    rgba(120, 92, 58, 0.07) 42%,
+    rgba(120, 92, 58, 0) 72%
+  );
+  pointer-events: none;
+}
+
+.jp-mirror__glass {
+  position: absolute;
+  inset: 5%;
+  overflow: hidden;
+  border-radius: 50%;
+  background:
+    radial-gradient(70% 62% at 36% 24%, #faf2e5 0%, #f0e3cf 42%, #e2d0b6 72%, #d0b89c 100%);
+}
+
+.jp-portrait {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1199px;
+  height: 1312px;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.portrait__layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.jp-mirror__sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(118% 88% at 32% 16%, rgba(255, 247, 229, 0.28), transparent 60%),
+    radial-gradient(92% 82% at 78% 94%, rgba(146, 92, 58, 0.16), transparent 70%);
+  mix-blend-mode: soft-light;
+}
+
+.jp-mirror__vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 70px 20px rgba(120, 76, 48, 0.17);
+}
+
+/* 镜面开场时掠过的一道光，只闪一次 */
+.jp-mirror__glint {
+  position: absolute;
+  top: -12%;
+  left: -30%;
+  width: 160%;
+  height: 124%;
+  pointer-events: none;
+  background: linear-gradient(
+    104deg,
+    rgba(255, 250, 240, 0) 34%,
+    rgba(255, 250, 240, 0.5) 47%,
+    rgba(255, 246, 228, 0.24) 54%,
+    rgba(255, 250, 240, 0) 66%
+  );
+  opacity: 0;
+  animation: jp-glint 2400ms var(--ease-out) 900ms 1 both;
+}
+
+@keyframes jp-glint {
+  0% { transform: translate3d(-16%, 0, 0); opacity: 0; }
+  22% { opacity: 0.9; }
+  100% { transform: translate3d(24%, 0, 0); opacity: 0; }
+}
+
+.jp-mirror__rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 22px rgba(74, 52, 28, 0.22));
+}
+
+/* 画心右下钤的一方小印，像展签上盖的章 */
+.jp-mirror__seal {
+  position: absolute;
+  right: 17%;
+  bottom: 15%;
+  z-index: 6;
+  width: clamp(22px, 2vw, 34px);
+  height: clamp(22px, 2vw, 34px);
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+  background: linear-gradient(150deg, #a5543c, #8f4331);
+  color: #fbf1e2;
+  font-family: var(--font-title);
+  font-size: clamp(11px, 1vw, 17px);
+  line-height: 1;
+  letter-spacing: 0;
+  transform: rotate(-4deg);
+  opacity: 0.86;
+  box-shadow: 0 4px 10px -6px rgba(80, 36, 22, 0.7),
+              inset 0 0 0 1px rgba(255, 240, 224, 0.3);
+}
+
+/* ---------- 展签：妆样 ---------- */
+
+.jp-caption {
+  margin-top: clamp(12px, 1.7vh, 20px);
+  max-width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(10px, 1vw, 16px);
+  text-align: left;
+}
+
+.jp-caption__label {
+  flex: none;
+  padding-top: 2px;
+  font-size: clamp(10px, 0.76vw, 12px);
+  letter-spacing: 0.16em;
+  color: rgba(156, 78, 55, 0.86);
+  white-space: nowrap;
+}
+
+.jp-caption__items {
+  font-size: clamp(10px, 0.76vw, 12px);
+  line-height: 1.85;
+  letter-spacing: 0.05em;
+  color: var(--ink-500);
+  max-width: clamp(230px, 32vw, 470px);
+}
+
+.jp-swatch {
+  display: inline;
+  white-space: nowrap;
+}
+
+.jp-swatch em {
+  font-style: normal;
+  color: var(--ink-400);
+  margin-right: 0.34em;
+}
+
+.jp-swatch + .jp-swatch::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 0.82em;
+  margin: 0 0.56em;
+  background: rgba(154, 120, 70, 0.42);
+  vertical-align: -0.06em;
+}
+
+.jp-caption__empty {
+  color: rgba(121, 104, 91, 0.8);
+  letter-spacing: 0.12em;
+}
+
+/* ---------- 左侧动作 ---------- */
+
+.jp-art__acts {
+  margin-top: clamp(12px, 1.8vh, 22px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.jp-art__note {
+  font-size: clamp(9.5px, 0.72vw, 11.5px);
+  letter-spacing: 0.16em;
+  color: var(--ink-300);
+}
+
+/* ============================== 右侧 · 一镜照千年 ============================== */
+
+.jp-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid rgba(154, 120, 70, 0.22);
+  padding-left: clamp(22px, 2.6vw, 46px);
+}
+
+/* 界格竖线上的一枚菱形节点 */
+.jp-text::before {
+  content: "";
+  position: absolute;
+  left: -3.5px;
+  top: 38%;
+  width: 6px;
+  height: 6px;
+  background: rgba(156, 78, 55, 0.5);
+  transform: rotate(45deg);
+}
+
+.jp-text__kicker {
+  font-size: clamp(10.5px, 0.8vw, 12.5px);
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: rgba(156, 78, 55, 0.9);
+}
+
+.jp-text__title {
+  margin-top: clamp(6px, 1vh, 12px);
+  font-family: var(--font-title);
+  font-size: clamp(34px, 3.4vw, 64px);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: 0.16em;
+  color: var(--ink-900);
+}
+
+.jp-text__rule {
+  position: relative;
+  height: 1px;
+  margin: clamp(10px, 1.5vh, 18px) 0 clamp(14px, 1.9vh, 22px);
+  background: linear-gradient(90deg, rgba(154, 120, 70, 0.55), rgba(154, 120, 70, 0.06) 78%, rgba(154, 120, 70, 0));
+}
+
+.jp-text__rule span {
+  position: absolute;
+  left: 0;
+  top: -2.5px;
+  width: 5px;
+  height: 5px;
+  background: var(--cinnabar-30);
+  transform: rotate(45deg);
+}
+
+.jp-notes {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.7vh, 20px);
+}
+
+.jp-note__title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: clamp(15px, 1.22vw, 20px);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  color: var(--ink-800);
+}
+
+.jp-note__mark {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border: 1px solid rgba(156, 78, 55, 0.62);
+  transform: rotate(45deg) translateY(-1px);
+}
+
+.jp-note p {
+  margin-top: clamp(5px, 0.7vh, 9px);
+  font-size: clamp(13px, 0.95vw, 16px);
+  line-height: 1.98;
+  letter-spacing: 0.02em;
+  color: var(--ink-700);
+  text-indent: 2em;
+}
+
+.jp-outro {
+  margin-top: clamp(12px, 1.8vh, 22px);
+  padding-top: clamp(12px, 1.8vh, 20px);
+  border-top: 1px solid rgba(154, 120, 70, 0.18);
+  font-size: clamp(13px, 0.95vw, 16px);
+  line-height: 1.98;
+  letter-spacing: 0.02em;
+  color: var(--ink-600);
+  text-indent: 2em;
+}
+
+.jp-coda {
+  margin-top: clamp(12px, 1.8vh, 22px);
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1vw, 16px);
+  font-family: var(--font-title);
+  font-size: clamp(18px, 1.55vw, 26px);
+  letter-spacing: 0.18em;
+  line-height: 1.6;
+  color: #8c4634;
+}
+
+.jp-coda__seal {
+  display: grid;
+  place-items: center;
+  width: clamp(18px, 1.5vw, 24px);
+  height: clamp(18px, 1.5vw, 24px);
+  border: 1px solid rgba(156, 78, 55, 0.5);
+  border-radius: 2px;
+  font-size: clamp(10px, 0.82vw, 13px);
+  letter-spacing: 0;
+  color: rgba(156, 78, 55, 0.85);
+  line-height: 1;
+}
+
+.jp-text__acts {
+  margin-top: clamp(14px, 2vh, 24px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ============================== 按钮 ============================== */
+
+.jp-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: clamp(126px, 11vw, 170px);
+  padding: clamp(9px, 1.1vh, 13px) clamp(20px, 1.9vw, 28px);
+  border: 1px solid rgba(156, 78, 55, 0.46);
+  border-radius: 2px;
+  background: linear-gradient(135deg, rgba(255, 251, 242, 0.94), rgba(243, 231, 212, 0.9));
+  color: #7d4a3e;
+  font-family: var(--font-body);
+  font-size: clamp(12.5px, 0.92vw, 14.5px);
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
+  box-shadow: 0 10px 22px -18px rgba(62, 42, 28, 0.9),
+              inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  transition: border-color 320ms var(--ease-soft), color 320ms var(--ease-soft),
+              box-shadow 320ms var(--ease-soft), background 320ms var(--ease-soft),
+              transform 320ms var(--ease-soft);
+}
+
+.jp-btn::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(165, 138, 97, 0.28);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.jp-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(156, 78, 55, 0.82);
+  color: #6f3f34;
+  box-shadow: 0 16px 28px -18px rgba(62, 42, 28, 0.95),
+              inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.jp-btn:active {
+  transform: translateY(0);
+}
+
+.jp-btn[disabled] {
+  cursor: default;
+  opacity: 0.72;
+  transform: none;
+}
+
+.jp-btn--ghost {
+  border-color: rgba(138, 112, 72, 0.42);
+  color: var(--ink-700);
+  background: linear-gradient(135deg, rgba(255, 251, 242, 0.72), rgba(240, 229, 212, 0.6));
+}
+
+.jp-btn--ghost:hover {
+  border-color: rgba(138, 112, 72, 0.78);
+  color: var(--ink-900);
+}
+
+.jp-btn__icon {
+  display: inline-flex;
+  align-items: center;
+  color: currentColor;
+  opacity: 0.8;
+}
+
+.jp-btn__icon svg {
+  display: block;
+  width: 12px;
+  height: 14px;
+}
+
+.jp-btn__arrow {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.05em;
+  letter-spacing: 0;
+  text-indent: 0;
+  transform: translateY(-1px);
+  transition: transform 320ms var(--ease-soft);
+}
+
+.jp-btn--ghost:hover .jp-btn__arrow {
+  transform: translate(-2px, -1px);
+}
+
+.jp-btn[data-state="busy"] {
+  color: rgba(121, 104, 91, 0.9);
+}
+
+/* ============================== 页脚 ============================== */
+
+.jp-foot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: clamp(10px, 1.6vh, 18px);
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.2vw, 18px);
+  font-size: clamp(9.5px, 0.72vw, 11.5px);
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: rgba(121, 104, 91, 0.6);
+  white-space: nowrap;
+}
+
+.jp-foot__rule {
+  width: clamp(24px, 3.4vw, 64px);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(154, 120, 70, 0), rgba(154, 120, 70, 0.32));
+}
+
+.jp-foot__rule:last-child {
+  background: linear-gradient(90deg, rgba(154, 120, 70, 0.32), rgba(154, 120, 70, 0));
+}
+
+/* ============================== 入场 ============================== */
+
+.jp-anim {
+  animation: jp-rise 1100ms var(--ease-out) both;
+  animation-delay: var(--jp-delay, 0ms);
+}
+
+@keyframes jp-rise {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* 一层柔光帘幕：从纸面「显影」，不依赖脚本 */
+.jp-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 92% at 48% 40%,
+      rgba(255, 250, 240, 0.98) 0%,
+      rgba(242, 232, 215, 0.99) 46%,
+      rgba(224, 209, 184, 0.99) 100%);
+  animation: jp-veil-out 1200ms var(--ease-soft) 320ms 1 both;
+}
+
+@keyframes jp-veil-out {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* ============================== 窄屏 / 矮屏 ============================== */
+
+@media (max-width: 1180px) {
+  .jp-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(22px, 3.4vh, 36px);
+    justify-items: center;
+  }
+
+  body.jp {
+    --jp-frame: clamp(252px, min(46vh, 62vw), 440px);
+  }
+
+  .jp-text {
+    border-left: 0;
+    padding-left: 0;
+    width: min(680px, 100%);
+  }
+
+  .jp-text::before {
+    display: none;
+  }
+
+  .jp-text__title {
+    font-size: clamp(30px, 6vw, 46px);
+  }
+
+  .jp-note p,
+  .jp-outro {
+    font-size: clamp(13px, 2.4vw, 15.5px);
+  }
+
+  .jp-caption__items {
+    max-width: min(74vw, 430px);
+  }
+
+  .jp-foot {
+    position: static;
+    margin-top: 4px;
+  }
+}
+
+@media (max-width: 720px) {
+  .jp-main {
+    padding: 78px 20px 34px;
+    gap: 20px;
+  }
+
+  body.jp {
+    --jp-frame: clamp(236px, min(40vh, 74vw), 360px);
+  }
+
+  .jp-text__title {
+    font-size: clamp(28px, 9vw, 36px);
+    letter-spacing: 0.12em;
+  }
+
+  .jp-coda {
+    font-size: clamp(16px, 4.6vw, 20px);
+  }
+
+  .jp-foot {
+    letter-spacing: 0.18em;
+    text-indent: 0.18em;
+  }
+}
+
+@media (max-height: 830px) and (min-width: 1181px) {
+  .jp-main {
+    padding-top: clamp(44px, 5.6vh, 60px);
+    padding-bottom: 20px;
+  }
+
+  .jp-note p,
+  .jp-outro {
+    line-height: 1.92;
+  }
+
+  .jp-notes {
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jp-anim,
+  .jp-mirror__glint,
+  .jp-veil {
+    animation: none !important;
+  }
+
+  .jp-veil {
+    display: none;
+  }
+
+  .jp-btn,
+  .jp-btn__arrow {
+    transition-duration: 1ms !important;
+  }
+}

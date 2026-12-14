@@ -1,0 +1,67 @@
+{
+  "base_size": [
+    1199,
+    1312
+  ],
+  "placement": "按原人物像素坐标放置，禁止二次缩放；y为负值时向上延伸",
+  "hair": {
+    "半翻髻": {
+      "x": 0,
+      "y": 0,
+      "width": 1199,
+      "height": 1312
+    },
+    "峨髻": {
+      "x": 0,
+      "y": 0,
+      "width": 1199,
+      "height": 1312
+    },
+    "双鬟望仙髻": {
+      "x": 0,
+      "y": 0,
+      "width": 1199,
+      "height": 1312,
+      "source_scale": 1.072,
+      "source_translation": [
+        -50,
+        -11
+      ],
+      "baked_into_export": true
+    },
+    "惊鸿髻": {
+      "x": 0,
+      "y": 0,
+      "width": 1199,
+      "height": 1312
+    },
+    "宝髻": {
+      "x": 0,
+      "y": 0,
+      "width": 1199,
+      "height": 1312
+    },
+    "堕马髻": {
+      "x": 0,
+      "y": -115,
+      "width": 1199,
+      "height": 1427,
+      "source_scale": 0.636,
+      "source_translation": [
+        236.856,
+        -114.82800000000003
+      ]
+    },
+    "抛家髻": {
+      "x": 0,
+      "y": -110,
+      "width": 1199,
+      "height": 1422,
+      "source_scale": 0.728,
+      "source_translation": [
+        159.92000000000002,
+        -110.0
+      ]
+    }
+  }
+}

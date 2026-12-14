@@ -1,0 +1,93 @@
+/* ==========================================================================
+   responsive.css — 宽屏 / 矮屏 / 窄屏的版面收敛
+   ========================================================================== */
+
+/* ---------- 1440 以下的笔记本 ---------- */
+@media (max-width: 1280px) {
+  :root {
+    --hero-text-left: clamp(206px, 22.6vw, 320px);
+    --hero-text-w: clamp(400px, 44vw, 580px);
+  }
+
+  .hero__figure--seated { height: clamp(210px, 40vh, 460px); }
+}
+
+/* ---------- 较矮的桌面窗口：压缩纵向留白，保证一屏可读 ---------- */
+@media (min-width: 901px) and (max-height: 830px) {
+  :root {
+    --hero-pad-top: clamp(62px, 9vh, 100px);
+  }
+
+  .hero__title { font-size: clamp(50px, 6.1vw, 94px); }
+  .hero__subtitle { letter-spacing: 0.3em; }
+  .hero__rule { margin: clamp(14px, 2.2vh, 24px) 0 clamp(13px, 2vh, 22px); }
+
+  .hero__body {
+    font-size: clamp(13.8px, 1.04vw, 17px);
+    line-height: 1.94;
+  }
+
+  .hero__body p + p { margin-top: clamp(7px, 1.1vh, 13px); }
+  .hero__coda { margin-top: clamp(15px, 2.4vh, 26px); }
+  .hero__figure--standing { height: clamp(400px, 78vh, 760px); }
+  .hero__figure--seated { height: clamp(200px, 37vh, 420px); top: clamp(40px, 8vh, 96px); }
+}
+
+/* ---------- 平板 / 竖屏 ---------- */
+@media (max-width: 900px) {
+  :root {
+    --hero-pad-top: clamp(96px, 15vh, 150px);
+    --hero-gutter: 22px;
+  }
+
+  .hero {
+    min-height: auto;
+    padding-top: clamp(84px, 12vh, 116px);
+    padding-bottom: clamp(56px, 9vh, 90px);
+  }
+
+  /* 窄屏改为「人物在上、文字在下」的顺序版面 */
+  .hero__scene {
+    position: relative;
+    inset: auto;
+    height: clamp(280px, 44vh, 440px);
+    margin: 0 0 clamp(18px, 3.6vh, 36px);
+  }
+
+  .hero__figure--standing {
+    left: 4%;
+    bottom: 0;
+    height: 100%;
+  }
+
+  .hero__figure--seated {
+    right: 3%;
+    top: 0;
+    height: 60%;
+    opacity: 0.94;
+  }
+
+  .hero__text {
+    margin-left: 0;
+    width: auto;
+    max-width: none;
+    padding: 0 clamp(20px, 6vw, 40px);
+  }
+
+  .hero__title { font-size: clamp(52px, 15vw, 88px); }
+
+  .hero__body { font-size: clamp(14.5px, 4vw, 18px); }
+
+  .hero__arrow { position: static; margin: 40px auto 0; transform: none; animation: none; }
+  .hero__arrow::before { display: none; }
+  .hero__arrow:hover { color: var(--cinnabar); }
+
+  .eras { padding-top: clamp(56px, 9vh, 96px); }
+}
+
+/* ---------- 打印：只留纸与字 ---------- */
+@media print {
+  .paper-stage, .site-nav, .hero__arrow, .viewer { display: none !important; }
+  body { background: #fff; color: #000; }
+  .hero, .eras { min-height: auto; }
+}

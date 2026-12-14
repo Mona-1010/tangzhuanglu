@@ -1,0 +1,213 @@
+/* ==========================================================================
+   hero.css — 首页序言：宣纸、两组人物、标题与正文、下箭头
+   ========================================================================== */
+
+.hero {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: var(--hero-pad-top) 0 clamp(96px, 13vh, 152px);
+  overflow: visible;
+}
+
+/* ---------- 人物图层 ---------- */
+
+.hero__scene {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.hero__figure {
+  position: absolute;
+  margin: 0;
+  will-change: transform;
+}
+
+.hero__figure img {
+  display: block;
+  height: 100%;
+  width: auto;
+  /* 微微的墨色晕染，让去底人物与宣纸的接触更柔和 */
+  filter: saturate(0.94) contrast(1.02);
+}
+
+/* 红裙站姿仕女：左下，较大 */
+.hero__figure--standing {
+  left: clamp(0px, 1.5vw, 42px);
+  bottom: 0;
+  height: clamp(430px, 82vh, 900px);
+  width: auto;
+}
+
+/* 坐姿仕女：右上，较小 */
+.hero__figure--seated {
+  right: clamp(6px, 2.6vw, 72px);
+  top: clamp(56px, 10.5vh, 152px);
+  height: clamp(240px, 45vh, 580px);
+  width: auto;
+}
+
+/* 人物与纸张的融合：底部一层极淡的墨气，避免像贴纸 */
+.hero__figure--standing::after,
+.hero__figure--seated::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -2%;
+  height: 12%;
+  background: radial-gradient(50% 50% at 50% 50%,
+    rgba(84, 63, 39, 0.10) 0%,
+    rgba(84, 63, 39, 0.00) 72%);
+  filter: blur(6px);
+  z-index: -1;
+}
+
+/* ---------- 文字图层 ---------- */
+
+.hero__text {
+  position: relative;
+  z-index: 3;
+  margin-left: var(--hero-text-left);
+  width: var(--hero-text-w);
+  max-width: calc(100vw - var(--hero-text-left) - var(--hero-gutter));
+  transform: translateY(var(--hero-text-shift-y, 0px));
+  will-change: transform, opacity;
+}
+
+.hero__body,
+.hero__coda {
+  max-width: var(--hero-copy-max-width, 36em);
+}
+
+.hero__title {
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: var(--hero-title-size);
+  line-height: 1.04;
+  letter-spacing: var(--hero-title-spacing);
+  color: var(--ink-900);
+  white-space: nowrap;
+}
+
+.hero__subtitle {
+  margin-top: clamp(6px, 1.1vh, 18px);
+  font-size: var(--hero-subtitle-size);
+  letter-spacing: var(--hero-subtitle-spacing);
+  text-indent: 0.06em;
+  color: var(--ink-600);
+  font-weight: 400;
+}
+
+.hero__rule {
+  display: block;
+  width: clamp(44px, 4.4vw, 84px);
+  height: 1px;
+  margin: clamp(20px, 3.2vh, 38px) 0 clamp(18px, 2.8vh, 34px);
+  background: linear-gradient(90deg, var(--cinnabar-30), rgba(156, 78, 55, 0));
+}
+
+.hero__body {
+  font-size: var(--hero-body-size);
+  line-height: var(--hero-body-line-height);
+  letter-spacing: 0.045em;
+  color: var(--ink-700);
+}
+
+.hero__body p + p { margin-top: clamp(10px, 1.6vh, 20px); }
+
+.hero__lede {
+  font-size: var(--hero-lede-scale);
+  line-height: 1.94;
+  color: var(--ink-800);
+  letter-spacing: 0.07em;
+}
+
+/* 收束句：独立排版，与正文形成呼应 */
+.hero__coda {
+  margin-top: clamp(22px, 3.8vh, 44px);
+  padding-left: clamp(13px, 1.5vw, 26px);
+  border-left: 1px solid var(--cinnabar-30);
+  font-size: var(--hero-coda-size);
+  line-height: var(--hero-coda-line-height);
+  letter-spacing: 0.085em;
+  color: var(--ink-800);
+}
+
+/* ---------- 下箭头 ---------- */
+
+.hero__arrow {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(14px, 3vh, 40px);
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--ink-600);
+  transform: translateX(-50%);
+  animation: hero-bob 6.4s var(--ease-soft) infinite;
+  transition: color 520ms var(--ease-soft);
+}
+
+.hero__arrow svg {
+  width: 27px;
+  height: 16px;
+  overflow: visible;
+}
+
+.hero__arrow path {
+  stroke-width: 1.25;
+}
+
+.hero__arrow:hover { color: var(--cinnabar); }
+
+.hero__arrow::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  width: 1px;
+  height: 22px;
+  background: linear-gradient(180deg, rgba(90, 74, 52, 0), rgba(90, 74, 52, 0.26));
+  transform: translateX(-50%);
+}
+
+@keyframes hero-bob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50%      { transform: translate(-50%, 7px); }
+}
+
+/* ---------- 入场：缓慢浮现 ---------- */
+
+.hero__title,
+.hero__subtitle,
+.hero__rule,
+.hero__body,
+.hero__coda {
+  animation: hero-in 1600ms var(--ease-out) both;
+}
+
+.hero__title   { animation-delay: 60ms; }
+.hero__subtitle { animation-delay: 200ms; }
+.hero__rule    { animation-delay: 300ms; }
+.hero__body    { animation-delay: 360ms; }
+.hero__coda    { animation-delay: 520ms; }
+
+.hero__figure { animation: figure-in 2400ms var(--ease-out) both; }
+.hero__figure--standing { animation-delay: 100ms; }
+.hero__figure--seated   { animation-delay: 460ms; }
+
+@keyframes hero-in {
+  from { opacity: 0; transform: translate3d(0, 15px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes figure-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
