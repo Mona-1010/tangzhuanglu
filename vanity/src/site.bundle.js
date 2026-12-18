@@ -22,311 +22,179 @@ if (document.readyState === 'loading') {
 return {};
 },
 "src/components/tangDressingScene.js":function(require){
-const { MIRROR, SCENE } = require("src/data/tangSceneLayout.js");
-const { makeupById, makeupGroups, resolveLayers, tangMakeups } = require("src/data/tangMakeups.js");
-const {
-  closeDrawer,
-  closeKnowledge,
-  getState,
-  goStage,
-  isPristine,
-  openTool,
-  resetMakeup,
-  selectMakeup,
-  setActiveGroup,
-  subscribe,
-} = require("src/store/tangStore.js");
-const { createArchiveDrawer } = require("src/components/archiveDrawer.js");
-const { createKnowledgeDrawer } = require("src/components/knowledgeDrawer.js");
-const { createMirrorPortrait, preloadLayers } = require("src/components/mirrorPortrait.js");
+const { SCENE } = require("src/data/tangSceneLayout.js");
+const { makeupById, makeupGroups, makeupByCategory, resolveLayers, tangMakeups, thumbTransform } = require("src/data/tangMakeups.js");
+const { tangTools, toolById } = require("src/data/tangTools.js");
+const { toolKnowledge, makeupKnowledge, PERIOD_TITLE_CATEGORY } = require("src/data/tangKnowledge.js");
+const { toolSummaries } = require("src/data/tangToolSummaries.js");
+const { setActiveGroup, getState, isPristine, isSelected, openTool, resetMakeup, selectMakeup, subscribe } = require("src/store/tangStore.js");
+const { createMirrorPortrait } = require("src/components/mirrorPortrait.js");
 const { createToolHotspots } = require("src/components/toolHotspots.js");
-const { createToolPreview } = require("src/components/toolPreview.js");
+const { evidenceFigure, paragraphs } = require("src/components/drawerParts.js");
 const { finishDressing, persistMakeup, restoreMakeup } = require("src/state/tangExternal.js");
-const { el, svgEl } = require("src/utils/dom.js");
+const { el } = require("src/utils/dom.js");
 
-/**
- * 唐代梳妆场景：背景 + 镜中人物 + 透明热区 + 右侧选择抽屉 + 左侧知识抽屉。
- * 只组装，不持有业务状态；状态全部来自 store，便于后续朝代复用。
- */
-function mountTangScene(root = document.body) {
-  const stage = el('div', { class: 'stage', 'aria-label': '唐代梳妆台场景' });
+const ACCESSORY = new Set(['flower','comb','buyao','hairpin']);
 
-  const bg = el('img', {
-    class: 'stage__bg',
-    src: SCENE.background,
-    alt: '唐代室内妆台：铜花镜、漆奁与十式妆具',
-    draggable: 'false',
-    fetchpriority: 'high',
-  });
-  stage.append(bg);
+function makePanel(tag, cls, title) {
+  const content=el('div',{class:'fixed-panel__content'});
+  const panel=el(tag,{class:'fixed-panel '+cls,'aria-label':title},[
+    el('header',{class:'fixed-panel__head'},[el('h2',{text:title})]),content
+  ]);
+  return {panel,content};
+}
 
-  const portrait = createMirrorPortrait();
-  stage.append(portrait.el);
+function imageNodes(images=[]) {
+  const seen=new Set();
+  return images.filter(i=>i.src&&!seen.has(i.src)&&seen.add(i.src)).map(i=>evidenceFigure({
+    src:i.src,title:i.title||i.name,meta:[i.institution].filter(Boolean),url:i.url
+  }));
+}
 
-  /* ---------------- 场景变换：背景、人物、热区共用一个整体 ---------------- */
-  function computeBase() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const narrow = vw <= 900;
-    // 窄屏：抽屉改成下方抽屉，场景整体缩到上半屏，画面与镜中人物仍完整可见
-    const k = narrow
-      ? Math.min(vw / SCENE.width, (vh * 0.52) / SCENE.height)
-      : Math.min(vw / SCENE.width, vh / SCENE.height);
-    const x = (vw - SCENE.width * k) / 2;
-    const y = narrow
-      ? Math.max(72, vh * 0.075)
-      : (vh - SCENE.height * k) / 2;
-    return { x, y, k, narrow };
+function sections(items=[]) {
+  return items.map(s=>el('section',{class:'knowledge-section'},[
+    (s.heading||s.title)?el('h3',{class:'knowledge-section__title',text:s.heading||s.title}):null,
+    ...paragraphs(s.text||s.content)
+  ]));
+}
+
+function thumb(option, group) {
+  const box=group.thumb;
+  const t=thumbTransform(option.assetPath,box);
+  const wrap=el('span',{class:'opt__thumb',style:{width:box.w+'px',height:box.h+'px'}});
+  if(t) wrap.append(el('img',{src:option.assetPath,alt:'',draggable:'false',loading:'lazy',decoding:'async',
+    style:{width:t.meta.w+'px',height:t.meta.h+'px',transform:'translate('+t.tx+'px,'+t.ty+'px) scale('+t.k+')'}}));
+  return wrap;
+}
+
+function mountTangScene(root=document.body) {
+  const workspace=el('main',{class:'fixed-workspace'});
+  const left=makePanel('aside','fixed-knowledge','妆容介绍 · 史料');
+  const right=makePanel('aside','fixed-options','梳妆选项');
+  const groupTabs=el('div',{class:'fixed-group-tabs','aria-label':'妆饰分类'});
+  right.panel.querySelector('.fixed-panel__head').append(groupTabs);
+  const bottom=makePanel('section','fixed-tool','妆具介绍');
+  const center=el('section',{class:'fixed-center','aria-label':'镜前梳妆'});
+  const sceneHost=el('div',{class:'fixed-scene-host'});
+  const stage=el('div',{class:'stage','aria-label':'唐代梳妆台场景'});
+  stage.append(el('img',{class:'stage__bg',src:SCENE.background,alt:'唐代梳妆台与铜镜',draggable:'false',fetchpriority:'high'}));
+  const portrait=createMirrorPortrait(); stage.append(portrait.el);
+  const hotspots=createToolHotspots({onSelect:openTool});
+  stage.append(hotspots.el); sceneHost.append(stage);
+  const toolButtons=tangTools.map(t=>el('button',{type:'button',class:'tool-shortcut','data-tool-shortcut':t.id,
+    'aria-pressed':'false',text:t.name,onclick:()=>openTool(t.id)}));
+  const tools=el('div',{class:'fixed-tool-shortcuts','aria-label':'选择妆具'},toolButtons);
+  const mobileWarning=el('button',{type:'button',class:'mobile-hair-warning',hidden:true,text:'！尚未绾髻，请先选择发髻 →',onclick:()=>openTool('TANG_T008')});
+  const reset=el('button',{type:'button',class:'fixed-action',text:'卸妆',onclick:resetMakeup});
+  const finish=el('button',{type:'button',class:'fixed-action fixed-primary',text:'妆成入镜 →',onclick:()=>{
+    if(finish.disabled)return;
+    finish.disabled=true;finishDressing({delay:0});
+  }});
+  const actions=el('div',{class:'fixed-actions'},[
+    el('span',{class:'fixed-hint',text:'点击画中妆具，或使用下方名称选择。'}),
+    el('div',{class:'fixed-action-group'},[reset,finish])
+  ]);
+  center.append(actions,sceneHost,tools,mobileWarning,bottom.panel);
+  workspace.append(left.panel,center,right.panel);root.append(workspace);
+  function fitScene() {
+    const w=sceneHost.clientWidth,h=sceneHost.clientHeight;
+    const k=Math.min(w/SCENE.width,h/SCENE.height);
+    if(k>0) stage.style.transform='translate('+((w-SCENE.width*k)/2)+'px,'+((h-SCENE.height*k)/2)+'px) scale('+k+')';
+  }
+  if(window.ResizeObserver) new ResizeObserver(fitScene).observe(sceneHost);
+  window.addEventListener('resize',fitScene);fitScene();
+
+  let lastTool=null,lastEvidence='', lastOptionTool=null,lastGroup=null,lastHair=null;
+  function toolImages(k) {return [...(k?.images||[]),...(k?.chapters||[]).flatMap(c=>c.images||[])];}
+  function renderTool(tool) {
+    bottom.content.replaceChildren();
+    if(!tool) {bottom.content.append(el('p',{class:'fixed-empty',text:'点击妆台上的任意妆具，查看它的形制、用途与工艺。'}));return;}
+    const k=toolKnowledge[tool.id];
+    bottom.content.append(el('h3',{class:'fixed-title',text:k?.title||tool.fullName}));
+    bottom.content.append(...paragraphs(toolSummaries[tool.id]||k?.intro||tool.intro));
   }
 
-  let current = { left: 0, top: 0, scale: 1 };
-
-  /**
-   * 知识抽屉展开时，把铜镜与镜中人作为一个整体向左移动；
-   * 空间不足时再等比缩小，保证人物不被右侧抽屉遮挡。
-   */
-  function fitScene(animate = true) {
-    const state = getState();
-    const base = computeBase();
-    let { x, y, k } = base;
-
-    if (!base.narrow && state.knowledge.isOpen && state.knowledge.makeupId) {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const drawerW = state.drawer.isOpen ? drawerEl.offsetWidth : 0;
-      const knowW = knowledgeEl.offsetWidth;
-      const availW = Math.max(240, vw - drawerW - knowW);
-      const margin = 20;
-
-      k = Math.min(
-        base.k,
-        Math.max(120, availW - margin * 2) / MIRROR.box.width,
-        Math.max(120, vh - margin * 2) / MIRROR.box.height
-      );
-
-      // 横向：镜面水平居中于抽屉左侧的可用区域
-      const cx = MIRROR.box.x + MIRROR.box.width / 2;
-      x = availW / 2 - cx * k;
-
-      // 纵向：保持原有位置，仅在镜面碰到上下边缘时微调
-      const mirrorTop = y + MIRROR.box.y * k;
-      const mirrorBottom = mirrorTop + MIRROR.box.height * k;
-      if (mirrorTop < margin) y += margin - mirrorTop;
-      else if (mirrorBottom > vh - margin) y -= mirrorBottom - (vh - margin);
-    }
-
-    if (!animate) {
-      // 初次布局与窗口缩放时不做过渡，避免开场缩放或拖拽窗口时的迟滞
-      stage.style.transition = 'none';
-      stage.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
-      void stage.offsetWidth;
-      stage.style.transition = '';
+  function renderEvidence(tool,state) {
+    const entry=state.knowledge.makeupId?makeupKnowledge[state.knowledge.makeupId]:null;
+    const k=tool?toolKnowledge[tool.id]:null;
+    const key=tool?.id+'|'+(state.knowledge.makeupId||'');
+    if(lastEvidence===key)return;
+    lastEvidence=key;
+    left.content.replaceChildren();
+    if(!tool){left.content.append(el('p',{class:'fixed-empty',text:'选择妆具后查看对应史料；选择具体妆饰后，自动显示其介绍及图像。'}));return;}
+    if(entry&&entry.name!=='素颜') {
+      left.content.append(el('h3',{class:'fixed-title',text:entry.name}));
+      if(entry.category===PERIOD_TITLE_CATEGORY&&entry.period)left.content.append(el('p',{class:'fixed-period',text:entry.period}));
+      left.content.append(...sections(entry.intro||[]),...imageNodes(entry.images||[]));
     } else {
-      stage.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+      left.content.append(el('h3',{class:'fixed-title',text:tool.name}));
+      const figs=imageNodes(toolImages(k));
+      left.content.append(...figs);
+      if(tool.hasMakeup)left.content.append(el('p',{class:'fixed-empty'+(figs.length?' fixed-small':''),text:'选择右侧妆饰，即可查看该样式的史料介绍。'}));
     }
-    current = { left: x, top: y, scale: k };
+    left.content.scrollTop=0;
   }
 
-  /** 供热区与悬停介绍换算屏幕坐标 */
-  function getFrame() {
-    const rect = stage.getBoundingClientRect();
-    const scale = SCENE.width ? rect.width / SCENE.width : 1;
-    if (!scale) return current;
-    return { left: rect.left, top: rect.top, scale };
-  }
-
-  const preview = createToolPreview({ getFrame });
-
-  const hotspots = createToolHotspots({
-    getFrame,
-    onSelect: (toolId) => {
-      preview.hide();
-      openTool(toolId);
-    },
-    onHover: (toolId, point) => preview.show(toolId, point),
-    onHoverEnd: () => preview.scheduleHide(),
-  });
-  stage.append(hotspots.el);
-
-  const masthead = el('div', { class: 'masthead' }, [
-    el('div', { class: 'masthead__brand' }, [
-      el('p', { class: 'masthead__hint', text: '点击妆具，开启镜前梳妆' }),
-    ]),
-    el('div', { class: 'masthead__aside' }, [
-      el('button', {
-        class: 'text-btn',
-        type: 'button',
-        'data-action': 'reset',
-        text: '卸妆',
-        title: '恢复素颜初始状态',
-        onclick: () => resetMakeup(),
-      }),
-    ]),
-  ]);
-
-  const stateStrip = el('div', { class: 'state-strip', 'aria-live': 'polite' });
-
-  /* ---------------- 妆成入镜：进入第三部分「结篇」 ---------------- */
-  const finishArrow = svgEl('svg', { viewBox: '0 0 16 12', 'aria-hidden': 'true', focusable: 'false' }, [
-    svgEl('path', {
-      d: 'M1 6 H13 M9 1.6 L14.2 6 L9 10.4',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': '1.1',
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round',
-    }),
-  ]);
-
-  const finishBtn = el('button', {
-    class: 'finish-btn',
-    type: 'button',
-    'data-action': 'finish',
-    title: '完成梳妆，进入结篇「一镜照千年」',
-    onclick: () => {
-      if (finishBtn.disabled) return;
-      finishBtn.disabled = true;
-      finishBtn.classList.add('is-leaving');
-      finishDressing({
-        onLeave: () => document.body.classList.add('is-finishing'),
-      });
-    },
-  }, [
-    el('span', { class: 'finish-btn__seal', 'aria-hidden': 'true', text: '妝' }),
-    el('span', { class: 'finish-btn__text', text: '妆成入镜' }),
-    el('span', { class: 'finish-btn__arrow', 'aria-hidden': 'true' }, [finishArrow]),
-  ]);
-
-  const finishBar = el('div', { class: 'finish-bar' }, [
-    el('p', { class: 'finish-bar__hint', text: '妆毕，可入结篇' }),
-    finishBtn,
-  ]);
-
-  const finishVeil = el('div', { class: 'finish-veil', 'aria-hidden': 'true' });
-
-  const drawer = createArchiveDrawer();
-  const drawerEl = drawer.el;
-  const knowledge = createKnowledgeDrawer({ onClose: closeKnowledge });
-  const knowledgeEl = knowledge.el;
-
-  root.append(stage, masthead, stateStrip, knowledgeEl, drawerEl, preview.el, finishBar, finishVeil);
-
-  window.addEventListener('resize', () => fitScene(false));
-  fitScene(false);
-
-  /* ---------------- 渲染 ---------------- */
-  const ORDER = [
-    'base',
-    'blush',
-    'foreheadYellow',
-    'eyebrow',
-    'eye',
-    'lip',
-    'huadian',
-    'mianye',
-    'xiehong',
-    'buyao',
-    'hairpin',
-    'hair',
-    'flower',
-    'comb',
-  ];
-
-  function renderStateStrip(makeup) {
-    stateStrip.replaceChildren();
-    const items = [];
-    for (const key of ORDER) {
-      const group = makeupGroups[key];
-      if (!group) continue;
-      const value = makeup[group.stateKey];
-      if (!value) continue;
-      if (key === 'base') {
-        if (value !== 'powder') continue;
-        items.push({ label: '底妆', name: '白妆' });
-        continue;
+  function renderChoices(tool,state) {
+    const hair=Boolean(state.makeup.hair);
+    const groups=tool?.groups||[];
+    const activeGroup=groups.includes(state.drawer.activeGroup)?state.drawer.activeGroup:groups[0]||null;
+    if(lastOptionTool===tool?.id&&lastGroup===activeGroup&&lastHair===hair) {
+      for(const b of right.content.querySelectorAll('[data-makeup]')){
+        const o=makeupById.get(b.dataset.makeup),active=isSelected(o.category,o,state.makeup);
+        b.classList.toggle('is-on',active);b.setAttribute('aria-pressed',String(active));
       }
-      const option = makeupById.get(value);
-      if (option) {
-        const short = option.name;
-        // 名称里已含分类词时不再重复前缀（如「点状面靥」）
-        const tab = short.includes(group.tab) ? '' : group.tab;
-        items.push({ label: tab, name: short });
+      return;
+    }
+    const oldScroll=lastOptionTool===tool?.id&&lastGroup===activeGroup?right.content.scrollTop:0;
+    lastOptionTool=tool?.id;lastGroup=activeGroup;lastHair=hair;
+    groupTabs.replaceChildren();
+    if(groups.length>1){
+      for(const key of groups){
+        const active=key===activeGroup;
+        groupTabs.append(el('button',{type:'button',class:'fixed-group-tab'+(active?' is-active':''),'data-group':key,'aria-pressed':String(active),text:makeupGroups[key].tab,onclick:()=>setActiveGroup(key)}));
       }
     }
-    stateStrip.classList.toggle('is-empty', items.length === 0);
-    items.forEach((item, index) => {
-      stateStrip.append(
-        el('span', { class: 'state-strip__item' }, [
-          index ? el('span', { class: 'state-strip__dot' }) : null,
-          el('span', {
-            text: item.label ? `${item.label} · ${item.name}` : item.name,
-          }),
-        ])
-      );
-    });
+    right.content.replaceChildren();
+    if(!tool){right.content.append(el('p',{class:'fixed-empty',text:'点击妆具后，这里将列出可选择的妆饰。'}));return;}
+    if(!tool.hasMakeup){right.content.append(el('h3',{class:'fixed-title',text:tool.name}),el('p',{class:'fixed-empty',text:'这件器物仅供观察。点击其他妆具即可开始梳妆。'}));return;}
+    const locked=tool.id==='TANG_T009'&&!hair;
+    if(locked)right.content.append(el('div',{class:'hair-lock',role:'alert'},[
+      el('strong',{text:'！请先选择发髻'}),
+      el('p',{text:'尚未绾髻，暂不能佩戴任何发饰。'}),
+      el('button',{type:'button',class:'hair-lock__button',text:'前往选择发髻 →',onclick:()=>openTool('TANG_T008')})
+    ]));
+    for(const key of activeGroup?[activeGroup]:[]){
+      const group=makeupGroups[key];
+      const groupPanel=el('section',{class:'fixed-choice-group'});
+      if(groups.length===1)groupPanel.append(el('h3',{class:'fixed-group-heading',text:group.tab}));
+      const options=el('div',{class:'fixed-option-list'+(group.layout==='grid'?' fixed-option-list--grid':'')});
+      for(const o of makeupByCategory[key]||[]){
+        const active=isSelected(key,o,state.makeup),disabled=ACCESSORY.has(key)&&!hair;
+        options.append(el('button',{type:'button',class:'opt fixed-option'+(active?' is-on':''),'data-makeup':o.id,
+          'aria-pressed':String(active),disabled:disabled,title:disabled?'请先选择发髻':o.name,
+          onclick:()=>selectMakeup(o.id)},[thumb(o,group),el('span',{class:'opt__name',text:o.name}),el('span',{class:'opt__mark'})]));
+      }
+      groupPanel.append(options);right.content.append(groupPanel);
+    }
+    right.content.scrollTop=oldScroll;
   }
 
-  function render(state) {
+  function render(state){
     portrait.update(state.makeup);
-    drawer.update(state);
-    knowledge.update(state);
-    renderStateStrip(state.makeup);
-    const resetBtn = masthead.querySelector('[data-action="reset"]');
-    if (resetBtn) resetBtn.disabled = isPristine(state.makeup);
-    document.body.dataset.drawerOpen = state.drawer.isOpen ? 'true' : 'false';
-    document.body.dataset.knowledgeOpen = state.knowledge.isOpen ? 'true' : 'false';
-    preview.hide();
-    fitScene();
+    const tool=toolById.get(state.drawer.toolId);
+    const id=tool?.id||null;
+    if(lastTool!==id){lastTool=id;renderTool(tool);}
+    renderEvidence(tool,state);renderChoices(tool,state);
+    for(const b of toolButtons){const selected=b.dataset.toolShortcut===id;b.classList.toggle('is-active',selected);b.setAttribute('aria-pressed',String(selected));}
+    for(const h of hotspots.el.querySelectorAll('[data-tool]')){h.classList.toggle('is-active',h.dataset.tool===id);h.setAttribute('aria-pressed',String(h.dataset.tool===id));}
+    reset.disabled=isPristine(state.makeup);
+    mobileWarning.hidden=!(id==='TANG_T009'&&!state.makeup.hair);
+    if(window.parent!==window&&window.TZLState)window.parent.postMessage({type:'tang:state',payload:window.TZLState.encode(state.makeup)},'*');
   }
-
-  /* ---------------- 状态传递：复原上一次妆容，并在换妆后落盘 ---------------- */
-  restoreMakeup();
-
-  subscribe(render);
-  render(getState());
-  persistMakeup();
-
-  /* ---------------- 预载：让换妆即时生效 ---------------- */
-  const paths = new Set();
-  for (const m of tangMakeups) { paths.add(m.assetPath); for (const src of Object.values(m.variants || {})) paths.add(src); }
-  for (const layer of resolveLayers(getState().makeup)) paths.add(layer.src);
-  preloadLayers([...paths]);
-
-  /* ---------------- 调试模式 ?debug=1 ---------------- */
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('debug') === '1') {
-    document.body.classList.add('debug');
-    hotspots.showDebugLabels(true);
-    root.append(
-      el('div', {
-        class: 'debug-hint',
-        text: `debug · 场景 ${SCENE.width}×${SCENE.height} · 视口 ${window.innerWidth}×${window.innerHeight}`,
-      })
-    );
-
-    // 调试辅助：?debug=1&seed=TANG_M002,TANG_V023&tool=TANG_T002&stage=makeup-select
-    const seed = params.get('seed');
-    if (seed) {
-      for (const id of seed.split(',')) {
-        if (id.trim()) selectMakeup(id.trim());
-      }
-    }
-    const toolId = params.get('tool');
-    if (toolId) {
-      openTool(toolId);
-      const stageName = params.get('stage');
-      if (stageName === 'makeup-select') goStage(stageName);
-      const group = params.get('group');
-      if (group) setActiveGroup(group);
-    }
-  }
-
-  /* ---------------- 键盘 ---------------- */
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && getState().drawer.isOpen) closeDrawer();
-  });
-
-  return { stage, drawer, knowledge };
+  restoreMakeup();subscribe(render);persistMakeup();
+  openTool('TANG_T001');
+  return {stage};
 }
 
 return {mountTangScene};
@@ -4561,238 +4429,6 @@ const accessoryMeta = {
 
 return {hairPlacement,accessoryPlacement,accessoryMeta};
 },
-"src/store/tangStore.js":function(require){
-const { makeupGroups, makeupById } = require("src/data/tangMakeups.js");
-const { toolById } = require("src/data/tangTools.js");
-
-/**
- * 页面状态：人物换妆状态、右侧抽屉与左侧知识抽屉彼此独立。
- *   makeup    —— 镜中人物当前穿戴
- *   drawer    —— 右侧抽屉（器物介绍 / 妆容选择）
- *   knowledge —— 左侧知识抽屉（所选妆容的介绍与史料）
- */
-function createInitialMakeupState() {
-  return {
-    base: 'bare', // 'bare' | 'powder'
-    eyebrow: null,
-    eye: null,
-    blush: null,
-    lip: null,
-    foreheadYellow: false,
-    huadian: null,
-    mianye: false,
-    xiehong: false,
-    hair: null,
-    flower: null,
-    comb: null,
-    buyao: null,
-    hairpin: null,
-  };
-}
-
-const store = {
-  makeup: createInitialMakeupState(),
-  drawer: {
-    isOpen: false,
-    toolId: null,
-    activeMakeupId: null,
-    activeGroup: null,
-    stage: 'tool-intro', // tool-intro | makeup-select
-  },
-  knowledge: {
-    isOpen: false,
-    makeupId: null,
-  },
-};
-
-const listeners = new Set();
-
-function subscribe(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
-
-function emit() {
-  for (const fn of listeners) fn(store);
-}
-
-function getState() {
-  return store;
-}
-
-/** 当前分组里选中的值（用于选中态渲染） */
-function isSelected(groupKey, option, makeup) {
-  const group = makeupGroups[groupKey] || makeupGroups[option.category];
-  if (!group) return false;
-  const value = makeup[group.stateKey];
-  if (option.category === 'base') return value === option.value;
-  if (group.mode === 'toggle') return value === option.id;
-  return value === option.id;
-}
-
-/* ------------------------------ 知识抽屉 ------------------------------ */
-
-/** 素颜没有可展开的介绍与史料，视同未施妆 */
-function isBareOption(option) {
-  return Boolean(option) && option.category === 'base' && option.value === 'bare';
-}
-
-function openKnowledge(makeupId) {
-  const option = makeupById.get(makeupId);
-  if (!option || isBareOption(option)) {
-    closeKnowledgeState();
-    return;
-  }
-  store.knowledge.isOpen = true;
-  store.knowledge.makeupId = makeupId;
-}
-
-function closeKnowledgeState() {
-  store.knowledge.isOpen = false;
-  store.knowledge.makeupId = null;
-}
-
-/* ------------------------------ 动作 ------------------------------ */
-
-function selectMakeup(makeupId) {
-  const option = makeupById.get(makeupId);
-  if (!option) return;
-  const group = makeupGroups[option.category];
-  const key = group.stateKey;
-
-  if (option.category === 'base') {
-    store.makeup.base = option.value;
-    store.drawer.activeMakeupId = option.id;
-  } else if (group.mode === 'toggle') {
-    store.makeup[key] = store.makeup[key] === option.id ? false : option.id;
-    store.drawer.activeMakeupId = store.makeup[key] ? option.id : null;
-  } else {
-    store.makeup[key] = store.makeup[key] === option.id ? null : option.id;
-    store.drawer.activeMakeupId = store.makeup[key] ? option.id : null;
-  }
-
-  // 换妆即展开对应知识与史料；取消选择则收回
-  if (store.drawer.activeMakeupId && store.makeup[key] !== false && store.makeup[key] !== null) {
-    openKnowledge(store.drawer.activeMakeupId);
-  } else {
-    closeKnowledgeState();
-  }
-  emit();
-}
-
-/** 直接切换某个分组的选中项（供「取消」等操作使用） */
-function clearCategory(category) {
-  const group = makeupGroups[category];
-  if (!group) return;
-  if (category === 'base') return; // 底妆始终二选一
-  store.makeup[group.stateKey] = group.mode === 'toggle' ? false : null;
-  if (store.drawer.activeMakeupId && makeupById.get(store.drawer.activeMakeupId)?.category === category) {
-    store.drawer.activeMakeupId = null;
-  }
-  if (store.knowledge.makeupId && makeupById.get(store.knowledge.makeupId)?.category === category) {
-    closeKnowledgeState();
-  }
-  emit();
-}
-
-function openTool(toolId) {
-  const tool = toolById.get(toolId);
-  if (!tool) return;
-  store.drawer.isOpen = true;
-  store.drawer.toolId = toolId;
-  store.drawer.stage = tool.hasMakeup ? 'makeup-select' : 'tool-intro';
-  const groups = tool.groups || [];
-  store.drawer.activeGroup = groups[0] || null;
-  const group = groups[0] ? makeupGroups[groups[0]] : null;
-  store.drawer.activeMakeupId = group ? pickSelectedInGroup(group) : null;
-  closeKnowledgeState();
-  emit();
-}
-
-function pickSelectedInGroup(group) {
-  const value = store.makeup[group.stateKey];
-  if (!value || value === true) return null;
-  if (group.stateKey === 'base') return value === 'powder' ? 'TANG_M006' : 'TANG_M007';
-  return value;
-}
-
-function setActiveGroup(groupKey) {
-  store.drawer.activeGroup = groupKey;
-  const group = makeupGroups[groupKey];
-  store.drawer.activeMakeupId = group ? pickSelectedInGroup(group) : null;
-  // 切换分组时，若新分组已有选择则同步更新知识内容，否则收回
-  if (store.drawer.activeMakeupId) openKnowledge(store.drawer.activeMakeupId);
-  else closeKnowledgeState();
-  emit();
-}
-
-function goStage(stage) {
-  store.drawer.stage = stage;
-  if (stage !== 'makeup-select') closeKnowledgeState();
-  emit();
-}
-
-function closeKnowledge() {
-  closeKnowledgeState();
-  emit();
-}
-
-function closeDrawer() {
-  store.drawer.isOpen = false;
-  closeKnowledgeState();
-  emit();
-}
-
-/**
- * 用外部传入的状态复原人物（结篇页「重返镜前」、刷新页面、直接带参打开）。
- * 只接受当前素材表中真实存在、且所属分组正确的选项；无法识别的键值一律忽略，
- * 因此旧链接或残缺参数不会让人物出现错误图层。
- */
-function applyMakeupState(partial) {
-  if (!partial || typeof partial !== 'object') return false;
-
-  const next = createInitialMakeupState();
-  if (partial.base === 'powder' || partial.base === 'bare') {
-    next.base = partial.base;
-  }
-
-  for (const key of Object.keys(makeupGroups)) {
-    if (key === 'base') continue;
-    const group = makeupGroups[key];
-    const value = partial[group.stateKey];
-    if (!value || typeof value !== 'string') continue;
-    const option = makeupById.get(value);
-    if (!option || option.category !== group.key) continue;
-    next[group.stateKey] = option.id;
-  }
-
-  const changed = Object.keys(next).some((k) => next[k] !== store.makeup[k]);
-  store.makeup = next;
-  store.drawer.activeMakeupId = store.drawer.activeGroup
-    ? pickSelectedInGroup(makeupGroups[store.drawer.activeGroup])
-    : null;
-  closeKnowledgeState();
-  if (changed) emit();
-  return changed;
-}
-
-/** 卸妆 / 恢复素颜：一次性回到初始人物状态 */
-function resetMakeup() {
-  store.makeup = createInitialMakeupState();
-  store.drawer.activeMakeupId = store.drawer.activeGroup
-    ? pickSelectedInGroup(makeupGroups[store.drawer.activeGroup])
-    : null;
-  closeKnowledgeState();
-  emit();
-}
-
-function isPristine(makeup = store.makeup) {
-  const init = createInitialMakeupState();
-  return Object.keys(init).every((k) => makeup[k] === init[k]);
-}
-
-return {createInitialMakeupState,subscribe,getState,isSelected,selectMakeup,clearCategory,openTool,setActiveGroup,goStage,closeKnowledge,closeDrawer,applyMakeupState,resetMakeup,isPristine};
-},
 "src/data/tangTools.js":function(require){
 /**
  * 唐代妆具数据（对应数据库「妆具表」TANG_T001–TANG_T010）。
@@ -4918,101 +4554,6 @@ const tangTools = [
 const toolById = new Map(tangTools.map((t) => [t.id, t]));
 
 return {tangTools,toolById};
-},
-"src/components/archiveDrawer.js":function(require){
-const { makeupById } = require("src/data/tangMakeups.js");
-const { toolById } = require("src/data/tangTools.js");
-const { isSelected, goStage, setActiveGroup, selectMakeup, closeDrawer } = require("src/store/tangStore.js");
-const { renderToolIntro } = require("src/components/toolIntro.js");
-const { renderMakeupSelector } = require("src/components/makeupSelector.js");
-const { clear, el } = require("src/utils/dom.js");
-
-/**
- * 右侧抽屉：同一容器内切换两层（器物介绍 / 妆容选择）。
- * 所选妆容的介绍与史料由左侧知识抽屉承担，这里不再跳转第三层。
- */
-function createArchiveDrawer() {
-  const panel = el('aside', {
-    class: 'drawer',
-    'aria-label': '梳妆器物与妆容选择',
-    'aria-hidden': 'true',
-  });
-
-  const actions = {
-    close: closeDrawer,
-    goStage,
-    setActiveGroup,
-    selectMakeup,
-    openSelector: () => goStage('makeup-select'),
-  };
-
-  let lastKey = '';
-  let lastView = '';
-
-  function update(state) {
-    const { drawer, makeup } = state;
-    panel.classList.toggle('is-open', drawer.isOpen);
-    panel.setAttribute('aria-hidden', drawer.isOpen ? 'false' : 'true');
-
-    if (!drawer.isOpen || !drawer.toolId) return;
-
-    const tool = toolById.get(drawer.toolId);
-    if (!tool) return;
-
-    const stage = drawer.stage;
-    // 仅在与内容相关的状态变化时重建，避免同一内容反复重绘
-    const key = JSON.stringify({
-      tool: drawer.toolId,
-      stage,
-      group: drawer.activeGroup,
-      knowledge: state.knowledge.isOpen,
-      makeup,
-    });
-    if (key === lastKey) return;
-    lastKey = key;
-
-    let content;
-    if (stage === 'makeup-select' && tool.hasMakeup) {
-      content = renderMakeupSelector({
-        tool,
-        makeup,
-        activeGroup: drawer.activeGroup,
-        isSelected: (groupKey, option) => isSelected(groupKey, option, makeup),
-        knowledgeOpen: state.knowledge.isOpen,
-        actions,
-      });
-    } else {
-      content = renderToolIntro({
-        tool,
-        actions,
-      });
-    }
-
-    const view = `${drawer.toolId}/${stage}/${drawer.activeGroup}`;
-    const scrollTop = view === lastView ? (panel.querySelector('.drawer__scroll')?.scrollTop || 0) : 0;
-    clear(panel);
-    panel.append(content);
-    const scroll = panel.querySelector('.drawer__scroll');
-    if (scroll) scroll.scrollTop = scrollTop;
-    lastView = view;
-    if (drawer.isOpen) panel.classList.add('is-open');
-  }
-
-  return { el: panel, update };
-}
-
-return {createArchiveDrawer};
-},
-"src/components/toolIntro.js":function(require){
-const { toolKnowledge } = require("src/data/tangKnowledge.js");
-const { drawerHead, evidenceFigure, paragraphs } = require("src/components/drawerParts.js");
-const { el } = require("src/utils/dom.js");
-function renderToolIntro({tool,actions}) {
- const k=toolKnowledge[tool.id];
- return el('div',{style:{display:'contents'}},[drawerHead({onClose:actions.close}),el('div',{class:'drawer__body'},[el('div',{class:'drawer__scroll'},[el('h2',{class:'title-lg',text:tool.name}),el('div',{class:'rule'}),...(k?.chapters||[]).map(c=>el("section",{class:"knowledge-section"},[el("h3",{class:"knowledge-section__title",text:c.title}),...paragraphs(c.content)])),...(k?.images||[]).map(i=>evidenceFigure({src:i.src,title:i.title||i.name}))])])]);
-}
-
-return {renderToolIntro};
 },
 "src/data/tangKnowledge.js":function(require){
 const makeupKnowledge = {
@@ -7867,420 +7408,274 @@ const PERIOD_TITLE_CATEGORY = "眉妆";
 
 return {makeupKnowledge,toolKnowledge,PERIOD_TITLE_CATEGORY};
 },
-"src/components/drawerParts.js":function(require){
-const { el, closeIcon } = require("src/utils/dom.js");
-
-/** 抽屉顶部：小标题 / 返回 / 关闭 */
-function drawerHead({ kicker, onBack, backLabel, onClose, closeLabel = '关闭' }) {
-  const left = el('div', { class: 'drawer__head-left' }, [
-    onBack
-      ? el(
-          'button',
-          { class: 'back-link', type: 'button', 'aria-label': `返回${backLabel || '上一页'}`, onclick: onBack },
-          [el('span', { class: 'arrow', text: '←' }), el('span', { text: backLabel || '返回' })]
-        )
-      : el('p', { class: 'drawer__kicker', text: kicker }),
-  ]);
-
-  const right = el('button', {
-    class: 'icon-btn',
-    type: 'button',
-    'aria-label': closeLabel,
-    onclick: onClose,
-  });
-  right.append(closeIcon());
-
-  return el('header', { class: 'drawer__head' }, [left, right]);
-}
-
-/** 正文按换行分段，保留数据库原文的句子顺序 */
-function paragraphs(text) {
-  return String(text || '')
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => el('p', { class: 'doc-para', text: line }));
-}
-
-/**
- * 史料图片：保持原始宽高比完整显示，不裁切、不拉伸。
- * 图注保留数据库中的图片名称、文献、页码与来源。
- */
-function evidenceFigure({ src, alt, title, meta = [], note, file, tag, url, linkLabel = '来源 ↗' }) {
-  const frame = el('div', { class: 'evidence__frame' });
-  if (src) {
-    frame.append(
-      el('img', {
-        class: 'evidence__img',
-        src,
-        alt: alt || title || '史料图片',
-        loading: 'lazy',
-        decoding: 'async',
-        draggable: 'false',
-      })
-    );
-  } else {
-    frame.append(el('span', { class: 'evidence__missing', text: '暂无图像' }));
-  }
-
-  const cap = el('figcaption', { class: 'evidence__cap' }, [
-    title ? el('p', { class: 'evidence__title', text: title }) : null,
-    ...meta.filter(Boolean).map((line) => el('p', { class: 'evidence__meta', text: line })),
-    note ? el('p', { class: 'evidence__note', text: note }) : null,
-    el('p', { class: 'evidence__foot' }, [
-      tag ? el('span', { class: 'evidence__tag', text: tag }) : null,
-      file ? el('span', { class: 'evidence__file', text: file }) : null,
-      url
-        ? el('a', {
-            class: 'evidence__link',
-            href: url,
-            target: '_blank',
-            rel: 'noreferrer',
-            text: linkLabel,
-          })
-        : null,
-    ]),
-  ]);
-
-  return el('figure', { class: 'evidence' }, [frame, cap]);
-}
-
-/** 妆具档案章节：正文 + 本章图片 + 本章参考链接 */
-function toolChapters(chapters = []) {
-  if (!chapters.length) return null;
-  return el(
-    'div',
-    { class: 'archive-chapters' },
-    chapters.map((chapter) => {
-      const head = el('div', { class: 'doc-block__head' }, [
-        el('h4', { class: 'doc-block__title', text: chapter.title || '' }),
-      ]);
-      const body = el('div', { class: 'doc-block__body' }, paragraphs(chapter.content));
-      const figures = (chapter.images || []).map((image) =>
-        evidenceFigure({
-          src: image.src,
-          alt: image.name,
-          title: image.name || image.artifactName || '',
-          meta: [image.dynasty, image.institution].filter(Boolean),
-          note: image.note,
-          file: image.file,
-          tag: image.license,
-          url: image.url,
-        })
-      );
-      // 图片脚注已列出逐张来源链接时不重复列出本章同一链接
-      const figureUrls = new Set((chapter.images || []).map((image) => image.url).filter(Boolean));
-      const linkedSources = (chapter.sources || []).filter((s) => !s.url || !figureUrls.has(s.url));
-      const sources = linkedSources.length
-        ? el(
-            'ul',
-            { class: 'doc-sources' },
-            linkedSources.map((s) =>
-              el('li', {}, [
-                s.url
-                  ? el('a', { href: s.url, target: '_blank', rel: 'noreferrer', text: s.label || s.url })
-                  : el('span', { text: s.label || '' }),
-              ])
-            )
-          )
-        : null;
-      return el('section', { class: 'doc-block' }, [head, body, ...figures, sources]);
-    })
-  );
-}
-
-return {drawerHead,paragraphs,evidenceFigure,toolChapters};
-},
-"src/utils/dom.js":function(require){
-/**
- * 极简 DOM 辅助：无框架、无构建步骤，直接产出 DOM 节点。
- * 后续若要迁移到 Vue/React，只需按同名组件替换渲染层，数据与状态逻辑可原样复用。
- */
-function el(tag, props = {}, children = []) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (value == null || value === false) continue;
-    if (key === 'class') node.className = value;
-    else if (key === 'text') node.textContent = value;
-    else if (key === 'html') node.innerHTML = value;
-    else if (key === 'style' && typeof value === 'object') Object.assign(node.style, value);
-    else if (key.startsWith('on') && typeof value === 'function') {
-      node.addEventListener(key.slice(2).toLowerCase(), value);
-    } else if (key === 'dataset') {
-      Object.assign(node.dataset, value);
-    } else node.setAttribute(key, value === true ? '' : String(value));
-  }
-  for (const child of [].concat(children)) {
-    if (child == null || child === false) continue;
-    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
-  }
-  return node;
-}
-
-function clear(node) {
-  while (node.firstChild) node.removeChild(node.firstChild);
-}
-
-function svgEl(tag, attrs = {}, children = []) {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value == null || value === false) continue;
-    node.setAttribute(key, String(value));
-  }
-  for (const child of [].concat(children)) if (child) node.append(child);
-  return node;
-}
-
-/** 关闭图标（线性） */
-function closeIcon() {
-  const svg = svgEl('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, [
-    svgEl('path', { d: 'M3.2 3.2 12.8 12.8M12.8 3.2 3.2 12.8' }),
-  ]);
-  return svg;
-}
-
-return {el,clear,svgEl,closeIcon};
-},
-"src/components/makeupSelector.js":function(require){
-const {
-  makeupByCategory,
-  makeupGroups,
-  thumbTransform,
-} = require("src/data/tangMakeups.js");
-const { drawerHead } = require("src/components/drawerParts.js");
-const { el } = require("src/utils/dom.js");
-
-function thumb(option, box) {
-  const t = thumbTransform(option.assetPath, box);
-  const wrap = el('span', {
-    class: 'opt__thumb',
-    style: { width: `${box.w}px`, height: `${box.h}px` },
-  });
-  if (!t) {
-    wrap.append(el('span', { style: { display: 'block', width: '100%', height: '100%' } }));
-    return wrap;
-  }
-  const img = el('img', {
-    src: option.assetPath,
-    alt: '',
-    draggable: 'false',
-    loading: 'eager',
-    decoding: 'async',
-  });
-  img.style.width = `${t.meta.w}px`;
-  img.style.height = `${t.meta.h}px`;
-  img.style.transform = `translate(${t.tx.toFixed(2)}px, ${t.ty.toFixed(2)}px) scale(${t.k.toFixed(4)})`;
-  wrap.append(img);
-  return wrap;
-}
-
-const GROUP_INTRO = {
-  blush: '胭脂可与白粉配合，点染眼睑、双颊等部位。唐代红妆因色泽浓淡及着色范围而各有变化。',
-  lip: '唐代点唇常先以白粉遮盖原唇色，再用唇脂点画；唇形可小于原唇缘。盛唐尤重娇小的朱唇。',
-  eyebrow: '眉黛可描出不同长短、粗细与弧度的眉式，唐代细眉、阔眉及多种收梢方式随时代变化。',
-  eye: '古代眼妆常强调上眼睑的凤梢，也可于眼周点染红紫色妆料。',
-  huadian: '花钿是眉间、前额的装饰，可点画或剪贴，纹样有几何形、花卉及禽鸟等。',
-  mianye: '面靥源于对笑靥的装饰，常点于口角附近的双颊。',
-  xiehong: '斜红以红色装点眼角外侧、近鬓处，弦月、卷云等纹样见于不同图像。',
-  foreheadYellow: '额黄以黄色妆料装饰前额。',
-  hair: '唐代髻式有反绾、盘叠、结鬟、结椎等多种结构，造型随时代与场合变化。',
-  flower: '簪花是在发髻上插戴鲜花或仿生花饰，花朵与深色发髻相衬。',
-  comb: '梳篦既可理发，也可插戴于髻间，露出富有纹饰的梳背。',
-  buyao: '步摇以可随步履摇动的活动饰件为特色。',
-  hairpin: '簪钗兼有固发和装饰作用，簪多为单股，钗多为双股。',
+"src/data/tangToolSummaries.js":function(require){
+// Compact display copy based on the three supplied theses. Full archives and images
+// remain intact in tangKnowledge.js; source notes are for editorial maintenance.
+const toolSummaries = {
+  // 张卫红，妆奁器具，第28–30页；铜镜与照容用具，章一。
+  TANG_T001: '铜镜是唐代日常照容的器具，也是常见的随葬妆具。唐墓中可见圆形瑞兽镜及与镜身大小相合的漆镜盒，既便于收纳，也反映了镜具与妆奁相配的使用方式。',
+  // 朱圆圆，第3.1.2、3.3.2及中唐眉色部分。
+  TANG_T002: '黛是修饰眉毛的妆料，可将青石、石黛研磨后用眉刷描画。唐代眉形由细长、弯曲发展出多种宽阔样式，眉色也有浓淡变化。墓室壁画中还可见眼睑施红的眼妆。',
+  // 张卫红，第26–28页；朱圆圆，第3.1.1；孟可，面妆。
+  TANG_T003: '粉盒用于保存敷面妆粉，常见瓷、玉石及漆木等材质。上蔡贾庄唐墓曾出土内有白色脂粉的六瓣花形漆盒。唐人可单独敷白粉，也可配合胭脂形成不同浓淡的妆面。',
+  // 张卫红，第27页；朱圆圆，第3.1.1及红妆章节。
+  TANG_T004: '胭脂可与白粉配合，点染双颊及眼周等部位，因着色浓淡不同而呈现桃花妆、酒晕妆等样式。洛阳高秀峰夫妇墓出土的三足鎏金银盒内仍有胭脂残留。',
+  // 张卫红，第26–28页；朱圆圆，第3.1.3，图3-20。
+  TANG_T005: '唇脂用于修饰唇色，口脂亦有滋润护唇的用途。唐代唇妆既可描绘完整唇形，也可仅在唇中央点红。河南偃师杏园唐墓出土的鎏金银盒是相关脂膏容器的例证。',
+  // 张卫红，第26页；朱圆圆，第3.1.4及武周面饰；孟可，面饰。
+  TANG_T006: '花钿多饰于额间，可剪裁薄片贴饰；面靥点于双颊，斜红描于眼角近鬓处。唐代面饰由简单圆点、月牙等发展出丰富纹样。小型盒具可用于收纳轻薄花钿等妆饰。',
+  // 孟可，额黄、斜红与面靥；朱圆圆，初唐面妆；张卫红，第26页。
+  TANG_T007: '额黄是在额部涂染黄色妆料的妆饰，可与白粉、黛眉相映。卢照邻诗中描写的黄妆与粉面，反映唐代黄白相间的妆饰风尚。黄粉盒是此处展示额黄的互动入口。',
+  // 张卫红，第17–20页。
+  TANG_T008: '梳与篦统称栉，梳齿疏，篦齿密，后者还可清除发垢。唐代盛行插梳，梳篦既用于梳理，也可插入发髻，露出装饰精美的梳背，尤以中晚唐的饰发风尚为突出。',
+  // 张卫红，第14–15、17–20、35–36页。
+  TANG_T009: '唐代发髻常配以簪钗、步摇、簪花和插梳。步摇因悬垂饰件随步摇动而得名。随着盛唐以后发髻趋高，中晚唐出土的花簪、花钗及装饰性梳篦愈加丰富。',
+  // 张卫红，第28–30页。
+  TANG_T010: '妆奁用于集中收纳梳妆器物，唐代出土实例多为漆木质。偃师李景由墓的银箔平脱方漆盒设有上下两层，分别容纳金钗、花钿及粉盒、银盒、铜镜等妆具。'
 };
 
-const HAIR_ACCESSORY_GROUPS = ['flower', 'comb', 'buyao', 'hairpin'];
-
-/** 第二层：打开妆具，选择妆容 */
-function renderMakeupSelector({ tool, makeup, activeGroup, isSelected, actions, knowledgeOpen }) {
-  const groupKey = activeGroup || (tool.groups || [])[0];
-  const group = makeupGroups[groupKey];
-  const options = makeupByCategory[groupKey] || [];
-  const current = options.find((option) => isSelected(groupKey, option));
-
-  const head = drawerHead({
-    kicker: tool.name,
-    onClose: actions.close,
-  });
-
-  const tabs =
-    (tool.groups || []).length > 1
-      ? el(
-          'div',
-          { class: 'subgroup-tabs', role: 'tablist' },
-          tool.groups.map((key) => {
-            const g = makeupGroups[key];
-            const selectedCount = (makeupByCategory[key] || []).filter((o) => isSelected(key, o)).length;
-            return el(
-              'button',
-              {
-                class: `subgroup-tab${key === groupKey ? ' is-on' : ''}`,
-                type: 'button',
-                role: 'tab',
-                'aria-selected': key === groupKey ? 'true' : 'false',
-                onclick: () => actions.setActiveGroup(key),
-              },
-              [
-                el('span', { text: g.tab }),
-                selectedCount ? el('span', { class: 'subgroup-tab__count', text: '·' }) : null,
-              ]
-            );
-          })
-        )
-      : null;
-
-  const rows = options.map((option) => {
-    const on = Boolean(isSelected(groupKey, option));
-    // 双列图谱式排版空间有限：去掉「簪钗·」这样的分组前缀，由分类标签承担
-    const label = option.name;
-    return el(
-      'button',
-      {
-        class: `opt${on ? ' is-on' : ''}`,
-        type: 'button',
-        role: 'option',
-        'aria-selected': on ? 'true' : 'false',
-        'data-makeup': option.id,
-        title: option.name,
-        onclick: () => actions.selectMakeup(option.id),
-      },
-      [
-        thumb(option, group.thumb),
-        el('span', { class: 'opt__name', text: label }),
-        el('span', { class: 'opt__mark' }),
-      ]
-    );
-  });
-
-  const list = el(
-    'div',
-    {
-      class: `opt-list${group.layout === 'grid' ? ' opt-list--grid' : ''}`,
-      role: 'listbox',
-      'aria-label': `${group.heading}选项`,
-    },
-    rows
-  );
-
-  const needsHairHint = HAIR_ACCESSORY_GROUPS.includes(groupKey) && !makeup.hair;
-
-  const currentBlock = el(
-    'div',
-    { class: `selector__current${current ? '' : ' is-empty'}` },
-    [
-      current
-        ? el('span', { class: 'selector__current-name', text: current.name })
-        : el('span', { class: 'selector__current-name', text: '尚未选择' }),
-      current
-        ? el('span', {
-            class: 'selector__current-hint',
-            text: knowledgeOpen ? '介绍与史料已展开' : '介绍与史料已收起',
-          })
-        : el('span', { class: 'selector__current-hint', text: '择一妆容即见图文' }),
-    ]
-  );
-
-  const notes = [];
-  if (needsHairHint) {
-    notes.push(
-      el('p', {
-        class: 'selector__note',
-        text: '尚未绾髻：请先在「梳篦」中择一款发髻，已选发饰将在绾髻后显示。',
-      })
-    );
-  }
-  if (group.mode === 'toggle') {
-    notes.push(
-      el('p', {
-        class: 'selector__note',
-        text: '此类面饰可与花钿、面靥同时施用，再点一次即可取消。',
-      })
-    );
-  } else if (groupKey !== 'base') {
-    notes.push(
-      el('p', {
-        class: 'selector__note',
-        text: '再点一次已选妆容即可取消，介绍与史料会随之收起。',
-      })
-    );
-  }
-  if (current?.assetNote) {
-    notes.push(el('p', { class: 'selector__note', text: current.assetNote }));
-  }
-
-  const body = el('div', { class: 'drawer__body' }, [
-    el('div', { class: 'drawer__scroll' }, [
-      el('div', { class: 'selector__head' }, [
-        el('h2', { class: 'title-md', style: { marginTop: '8px' }, text: group.heading }),
-      ]),
-      tabs,
-      GROUP_INTRO[groupKey] ? el('p', { class: 'selector__common', text: GROUP_INTRO[groupKey] }) : null,
-      list,
-      ...(needsHairHint ? [notes[0]] : []),
-    ]),
-  ]);
-
-  return el('div', { style: { display: 'contents' } }, [head, body]);
-}
-
-return {renderMakeupSelector};
+return {toolSummaries};
 },
-"src/components/knowledgeDrawer.js":function(require){
-const { makeupKnowledge, PERIOD_TITLE_CATEGORY } = require("src/data/tangKnowledge.js");
-const { drawerHead, evidenceFigure, paragraphs } = require("src/components/drawerParts.js");
-const { el, clear } = require("src/utils/dom.js");
+"src/store/tangStore.js":function(require){
+const { makeupGroups, makeupById } = require("src/data/tangMakeups.js");
+const { toolById } = require("src/data/tangTools.js");
 
 /**
- * 左侧知识抽屉：所选妆容的介绍与史料。
- * 与右侧妆容选择抽屉同时存在，切换妆容时只更新内容，不反复收起。
+ * 页面状态：人物换妆状态、右侧抽屉与左侧知识抽屉彼此独立。
+ *   makeup    —— 镜中人物当前穿戴
+ *   drawer    —— 右侧抽屉（器物介绍 / 妆容选择）
+ *   knowledge —— 左侧知识抽屉（所选妆容的介绍与史料）
  */
-function createKnowledgeDrawer({ onClose }) {
-  const panel = el('aside', {
-    class: 'knowledge',
-    'aria-label': '妆容介绍与史料',
-    'aria-hidden': 'true',
-  });
-
-  let lastId = '';
-
-  function renderContent(makeupId) {
-    const entry = makeupKnowledge[makeupId];
-    clear(panel);
-    if (!entry) return;
-
-    const period = entry.category === PERIOD_TITLE_CATEGORY ? entry.period : '';
-    const head = drawerHead({ onClose, closeLabel: '收起介绍与史料' });
-    const figures = entry.images.map(image => evidenceFigure({src:image.src, title:image.title || image.name}));
-    const scroll = el('div', { class: 'knowledge__scroll' }, [
-      el('h2', { class: 'title-lg knowledge__title' }, [el('span',{text:entry.name}),period ? el('span',{class:'knowledge__period',text:period}):null]),
-      el('div',{class:'rule'}),
-      el('div',{class:'knowledge__body'},entry.intro.map(section=>el("section",{class:"knowledge-section"},[section.heading?el("h3",{class:"knowledge-section__title",text:section.heading}):null,...paragraphs(section.text)]))),
-      ...figures,
-    ]);
-    panel.append(head, scroll);
-    const scroller = panel.querySelector('.knowledge__scroll');
-    if (scroller) scroller.scrollTop = 0;
-  }
-
-  function update(state) {
-    const { knowledge } = state;
-    const isOpen = Boolean(knowledge.isOpen && knowledge.makeupId);
-    panel.classList.toggle('is-open', isOpen);
-    panel.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-    if (!isOpen) {
-      lastId = '';
-      return;
-    }
-    if (knowledge.makeupId === lastId) return;
-    lastId = knowledge.makeupId;
-    renderContent(knowledge.makeupId);
-  }
-
-  return { el: panel, update };
+function createInitialMakeupState() {
+  return {
+    base: 'bare', // 'bare' | 'powder'
+    eyebrow: null,
+    eye: null,
+    blush: null,
+    lip: null,
+    foreheadYellow: false,
+    huadian: null,
+    mianye: false,
+    xiehong: false,
+    hair: null,
+    flower: null,
+    comb: null,
+    buyao: null,
+    hairpin: null,
+  };
 }
 
-return {createKnowledgeDrawer};
+const store = {
+  makeup: createInitialMakeupState(),
+  drawer: {
+    isOpen: false,
+    toolId: null,
+    activeMakeupId: null,
+    activeGroup: null,
+    stage: 'tool-intro', // tool-intro | makeup-select
+  },
+  knowledge: {
+    isOpen: false,
+    makeupId: null,
+  },
+};
+
+const ACCESSORIES = ['flower', 'comb', 'buyao', 'hairpin'];
+function enforceHair(makeup) {
+  if (!makeup.hair) for (const key of ACCESSORIES) makeup[key] = null;
+}
+const listeners = new Set();
+
+function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function emit() {
+  for (const fn of listeners) fn(store);
+}
+
+function getState() {
+  return store;
+}
+
+/** 当前分组里选中的值（用于选中态渲染） */
+function isSelected(groupKey, option, makeup) {
+  const group = makeupGroups[groupKey] || makeupGroups[option.category];
+  if (!group) return false;
+  const value = makeup[group.stateKey];
+  if (option.category === 'base') return value === option.value;
+  if (group.mode === 'toggle') return value === option.id;
+  return value === option.id;
+}
+
+/* ------------------------------ 知识抽屉 ------------------------------ */
+
+/** 素颜没有可展开的介绍与史料，视同未施妆 */
+function isBareOption(option) {
+  return Boolean(option) && option.category === 'base' && option.value === 'bare';
+}
+
+function openKnowledge(makeupId) {
+  const option = makeupById.get(makeupId);
+  if (!option || isBareOption(option)) {
+    closeKnowledgeState();
+    return;
+  }
+  store.knowledge.isOpen = true;
+  store.knowledge.makeupId = makeupId;
+}
+
+function closeKnowledgeState() {
+  store.knowledge.isOpen = false;
+  store.knowledge.makeupId = null;
+}
+
+/* ------------------------------ 动作 ------------------------------ */
+
+function selectMakeup(makeupId) {
+  const option = makeupById.get(makeupId);
+  if (!option) return;
+  if (ACCESSORIES.includes(option.category) && !store.makeup.hair) return;
+  const group = makeupGroups[option.category];
+  const key = group.stateKey;
+
+  if (option.category === 'base') {
+    store.makeup.base = option.value;
+    store.drawer.activeMakeupId = option.id;
+  } else if (group.mode === 'toggle') {
+    store.makeup[key] = store.makeup[key] === option.id ? false : option.id;
+    store.drawer.activeMakeupId = store.makeup[key] ? option.id : null;
+  } else {
+    store.makeup[key] = store.makeup[key] === option.id ? null : option.id;
+    store.drawer.activeMakeupId = store.makeup[key] ? option.id : null;
+  }
+
+  enforceHair(store.makeup);
+  // 换妆即展开对应知识与史料；取消选择则收回
+  if (store.drawer.activeMakeupId && store.makeup[key] !== false && store.makeup[key] !== null) {
+    openKnowledge(store.drawer.activeMakeupId);
+  } else {
+    closeKnowledgeState();
+  }
+  emit();
+}
+
+/** 直接切换某个分组的选中项（供「取消」等操作使用） */
+function clearCategory(category) {
+  const group = makeupGroups[category];
+  if (!group) return;
+  if (category === 'base') return; // 底妆始终二选一
+  store.makeup[group.stateKey] = group.mode === 'toggle' ? false : null;
+  enforceHair(store.makeup);
+  if (store.drawer.activeMakeupId && makeupById.get(store.drawer.activeMakeupId)?.category === category) {
+    store.drawer.activeMakeupId = null;
+  }
+  if (store.knowledge.makeupId && makeupById.get(store.knowledge.makeupId)?.category === category) {
+    closeKnowledgeState();
+  }
+  emit();
+}
+
+function openTool(toolId) {
+  const tool = toolById.get(toolId);
+  if (!tool) return;
+  store.drawer.isOpen = true;
+  store.drawer.toolId = toolId;
+  store.drawer.stage = tool.hasMakeup ? 'makeup-select' : 'tool-intro';
+  const groups = tool.groups || [];
+  store.drawer.activeGroup = groups.find(key=>pickSelectedInGroup(makeupGroups[key])) || groups[0] || null;
+  const group = store.drawer.activeGroup ? makeupGroups[store.drawer.activeGroup] : null;
+  store.drawer.activeMakeupId = group ? pickSelectedInGroup(group) : null;
+  if (store.drawer.activeMakeupId) openKnowledge(store.drawer.activeMakeupId);
+  else closeKnowledgeState();
+  emit();
+}
+
+function pickSelectedInGroup(group) {
+  const value = store.makeup[group.stateKey];
+  if (!value || value === true) return null;
+  if (group.stateKey === 'base') return value === 'powder' ? 'TANG_M006' : 'TANG_M007';
+  return value;
+}
+
+function setActiveGroup(groupKey) {
+  store.drawer.activeGroup = groupKey;
+  const group = makeupGroups[groupKey];
+  store.drawer.activeMakeupId = group ? pickSelectedInGroup(group) : null;
+  // 切换分组时，若新分组已有选择则同步更新知识内容，否则收回
+  if (store.drawer.activeMakeupId) openKnowledge(store.drawer.activeMakeupId);
+  else closeKnowledgeState();
+  emit();
+}
+
+function goStage(stage) {
+  store.drawer.stage = stage;
+  if (stage !== 'makeup-select') closeKnowledgeState();
+  emit();
+}
+
+function closeKnowledge() {
+  closeKnowledgeState();
+  emit();
+}
+
+function closeDrawer() {
+  store.drawer.isOpen = false;
+  closeKnowledgeState();
+  emit();
+}
+
+/**
+ * 用外部传入的状态复原人物（结篇页「重返镜前」、刷新页面、直接带参打开）。
+ * 只接受当前素材表中真实存在、且所属分组正确的选项；无法识别的键值一律忽略，
+ * 因此旧链接或残缺参数不会让人物出现错误图层。
+ */
+function applyMakeupState(partial) {
+  if (!partial || typeof partial !== 'object') return false;
+
+  const next = createInitialMakeupState();
+  if (partial.base === 'powder' || partial.base === 'bare') {
+    next.base = partial.base;
+  }
+
+  for (const key of Object.keys(makeupGroups)) {
+    if (key === 'base') continue;
+    const group = makeupGroups[key];
+    const value = partial[group.stateKey];
+    if (!value || typeof value !== 'string') continue;
+    const option = makeupById.get(value);
+    if (!option || option.category !== group.key) continue;
+    next[group.stateKey] = option.id;
+  }
+
+  enforceHair(next);
+  const changed = Object.keys(next).some((k) => next[k] !== store.makeup[k]);
+  store.makeup = next;
+  store.drawer.activeMakeupId = store.drawer.activeGroup
+    ? pickSelectedInGroup(makeupGroups[store.drawer.activeGroup])
+    : null;
+  closeKnowledgeState();
+  if (changed) emit();
+  return changed;
+}
+
+/** 卸妆 / 恢复素颜：一次性回到初始人物状态 */
+function resetMakeup() {
+  store.makeup = createInitialMakeupState();
+  store.drawer.activeMakeupId = store.drawer.activeGroup
+    ? pickSelectedInGroup(makeupGroups[store.drawer.activeGroup])
+    : null;
+  closeKnowledgeState();
+  emit();
+}
+
+function isPristine(makeup = store.makeup) {
+  const init = createInitialMakeupState();
+  return Object.keys(init).every((k) => makeup[k] === init[k]);
+}
+
+return {createInitialMakeupState,subscribe,getState,isSelected,selectMakeup,clearCategory,openTool,setActiveGroup,goStage,closeKnowledge,closeDrawer,applyMakeupState,resetMakeup,isPristine};
 },
 "src/components/mirrorPortrait.js":function(require){
 const { MIRROR, PORTRAIT_CANVAS, PORTRAIT_PLACEMENT } = require("src/data/tangSceneLayout.js");
@@ -8400,6 +7795,56 @@ function preloadLayers(paths) {
 }
 
 return {applyLayers,createMirrorPortrait,preloadLayers};
+},
+"src/utils/dom.js":function(require){
+/**
+ * 极简 DOM 辅助：无框架、无构建步骤，直接产出 DOM 节点。
+ * 后续若要迁移到 Vue/React，只需按同名组件替换渲染层，数据与状态逻辑可原样复用。
+ */
+function el(tag, props = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value == null || value === false) continue;
+    if (key === 'class') node.className = value;
+    else if (key === 'text') node.textContent = value;
+    else if (key === 'html') node.innerHTML = value;
+    else if (key === 'style' && typeof value === 'object') Object.assign(node.style, value);
+    else if (key.startsWith('on') && typeof value === 'function') {
+      node.addEventListener(key.slice(2).toLowerCase(), value);
+    } else if (key === 'dataset') {
+      Object.assign(node.dataset, value);
+    } else node.setAttribute(key, value === true ? '' : String(value));
+  }
+  for (const child of [].concat(children)) {
+    if (child == null || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function clear(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+function svgEl(tag, attrs = {}, children = []) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value == null || value === false) continue;
+    node.setAttribute(key, String(value));
+  }
+  for (const child of [].concat(children)) if (child) node.append(child);
+  return node;
+}
+
+/** 关闭图标（线性） */
+function closeIcon() {
+  const svg = svgEl('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, [
+    svgEl('path', { d: 'M3.2 3.2 12.8 12.8M12.8 3.2 3.2 12.8' }),
+  ]);
+  return svg;
+}
+
+return {el,clear,svgEl,closeIcon};
 },
 "src/components/toolHotspots.js":function(require){
 const { MIRROR, SCENE } = require("src/data/tangSceneLayout.js");
@@ -8569,46 +8014,129 @@ function createToolHotspots({ onSelect, onHover, onHoverEnd, getFrame }) {
 
 return {createToolHotspots};
 },
-"src/components/toolPreview.js":function(require){
-const { MIRROR } = require("src/data/tangSceneLayout.js");
-const { toolKnowledge } = require("src/data/tangKnowledge.js");
-const { toolById, tangTools } = require("src/data/tangTools.js");
-const { clear, el } = require("src/utils/dom.js");
-const clamp=(v,a,b)=>Math.max(a,Math.min(v,Math.max(a,b)));
-const overlap=(a,b)=>Math.max(0,Math.min(a.left+a.width,b.left+b.width)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.top+a.height,b.top+b.height)-Math.max(a.top,b.top));
-function createToolPreview({getFrame}){
- const panel=el('div',{class:'tool-preview',role:'tooltip','aria-hidden':'true'});
- let timer=null, active=null, last=null, pending=null, switchTimer=null, inside=false;
- function stop(){clearTimeout(timer);timer=null;}
- function cancelSwitch(){clearTimeout(switchTimer);switchTimer=null;pending=null;}
- function queueSwitch(){clearTimeout(switchTimer);if(!pending||inside)return;switchTimer=setTimeout(()=>{if(!pending||inside)return;const next=pending;cancelSwitch();open(next.id,next.rect);},220);}
- let previous=null, towardUntil=0;
- function distance(e,p){return Math.hypot(Math.max(p.left-e.clientX,0,e.clientX-p.right),Math.max(p.top-e.clientY,0,e.clientY-p.bottom));}
- function track(e){const p=panel.getBoundingClientRect();if(active&&!inside&&previous){const before=distance(previous,p),now=distance(e,p);if(now<before-0.5&&now<180){towardUntil=performance.now()+180;if(pending)queueSwitch();else if(timer){stop();timer=setTimeout(hide,240);}}}previous={clientX:e.clientX,clientY:e.clientY};}
- document.addEventListener('pointermove',track,{passive:true});
- function hide(){stop();cancelSwitch();inside=false;towardUntil=0;panel.classList.remove('is-open');panel.setAttribute('aria-hidden','true');active=null;}
- function scheduleHide(delay=240){if(inside)return;cancelSwitch();stop();timer=setTimeout(hide,delay);}
- function position(rect){
-  if(!rect||!active)return; const f=getFrame();if(!f)return;
-  const vw=innerWidth,vh=innerHeight,e=12;
-  const box=(x,y,w,h)=>({left:f.left+x*f.scale,top:f.top+y*f.scale,width:w*f.scale,height:h*f.scale});
-  const anchor=box(rect.x,rect.y,Math.max(rect.w||0,12),Math.max(rect.h||0,12));
-  const mirror=box(MIRROR.box.x,MIRROR.box.y,MIRROR.box.width,MIRROR.box.height);
-  const tools=tangTools.flatMap(t=>t.hotspots.filter(h=>h.shape!=='ring').map(h=>box(h.x,h.y,h.w,h.h)));
-  const drawers=[...document.querySelectorAll('.drawer.is-open,.knowledge.is-open')].map(n=>n.getBoundingClientRect());
-  const width=panel.offsetWidth,height=panel.offsetHeight,cx=anchor.left+anchor.width/2,cy=anchor.top+anchor.height/2,g=30;
-  let candidates=[[anchor.left-width-g,cy-height/2],[anchor.left+anchor.width+g,cy-height/2],[cx-width/2,anchor.top-height-g],[cx-width/2,anchor.top+anchor.height+g]];
-  let best=null;
-  for(const [x,y] of candidates){const b={left:clamp(x,e,vw-width-e),top:clamp(y,54,vh-height-e),width,height}; const dist=Math.hypot(b.left+width/2-cx,b.top+height/2-cy);const score=overlap(b,anchor)*120+overlap(b,mirror)*35+drawers.reduce((s,d)=>s+overlap(b,d)*80,0)+tools.reduce((s,d)=>s+overlap(b,d)*10,0)+dist*8; if(!best||score<best.score)best={b,score};}
-  panel.style.left=Math.round(best.b.left)+'px';panel.style.top=Math.round(best.b.top)+'px';
- }
- function open(id,rect){cancelSwitch();const tool=toolById.get(id),k=toolKnowledge[id];if(!tool)return;stop();last=rect; if(active!==id){active=id;clear(panel);const i=k?.images?.[0];panel.append(el('div',{class:'tool-preview__inner'},[el('h3',{class:'tool-preview__name',text:tool.name}),...(k?.chapters?.length?k.chapters.map(c=>el('section',{class:'knowledge-section'},[el('h4',{class:'knowledge-section__title',text:c.title}),el('p',{class:'tool-preview__text',text:c.content})])):[el('p',{class:'tool-preview__text',text:k?.intro||tool.intro})]),i?el('figure',{class:'tool-preview__figure'},[el('img',{src:i.src,alt:i.title||i.name,decoding:'async'}),el('figcaption',{},[el('span',{class:'tool-preview__cap',text:i.title||i.name})])]):null]));}
- position(rect);panel.scrollTop=0;panel.classList.add('is-open');panel.setAttribute('aria-hidden','false');}
- function show(id,rect){if(inside)return;if(!active){open(id,rect);return;}if(id===active){stop();cancelSwitch();return;}stop();pending={id,rect};queueSwitch();}
- panel.addEventListener('pointerenter',()=>{inside=true;stop();cancelSwitch();});panel.addEventListener('pointerleave',()=>{inside=false;scheduleHide(130);});panel.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});window.addEventListener('resize',()=>position(last));return {el:panel,show,scheduleHide,hide};
+"src/components/drawerParts.js":function(require){
+const { el, closeIcon } = require("src/utils/dom.js");
+
+/** 抽屉顶部：小标题 / 返回 / 关闭 */
+function drawerHead({ kicker, onBack, backLabel, onClose, closeLabel = '关闭' }) {
+  const left = el('div', { class: 'drawer__head-left' }, [
+    onBack
+      ? el(
+          'button',
+          { class: 'back-link', type: 'button', 'aria-label': `返回${backLabel || '上一页'}`, onclick: onBack },
+          [el('span', { class: 'arrow', text: '←' }), el('span', { text: backLabel || '返回' })]
+        )
+      : el('p', { class: 'drawer__kicker', text: kicker }),
+  ]);
+
+  const right = el('button', {
+    class: 'icon-btn',
+    type: 'button',
+    'aria-label': closeLabel,
+    onclick: onClose,
+  });
+  right.append(closeIcon());
+
+  return el('header', { class: 'drawer__head' }, [left, right]);
 }
 
-return {createToolPreview};
+/** 正文按换行分段，保留数据库原文的句子顺序 */
+function paragraphs(text) {
+  return String(text || '')
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => el('p', { class: 'doc-para', text: line }));
+}
+
+/**
+ * 史料图片：保持原始宽高比完整显示，不裁切、不拉伸。
+ * 图注保留数据库中的图片名称、文献、页码与来源。
+ */
+function evidenceFigure({ src, alt, title, meta = [], note, file, tag, url, linkLabel = '来源 ↗' }) {
+  const frame = el('div', { class: 'evidence__frame' });
+  if (src) {
+    frame.append(
+      el('img', {
+        class: 'evidence__img',
+        src,
+        alt: alt || title || '史料图片',
+        loading: 'lazy',
+        decoding: 'async',
+        draggable: 'false',
+      })
+    );
+  } else {
+    return null;
+  }
+
+  const cap = el('figcaption', { class: 'evidence__cap' }, [
+    title ? el('p', { class: 'evidence__title', text: title }) : null,
+    ...meta.filter(Boolean).map((line) => el('p', { class: 'evidence__meta', text: line })),
+    note ? el('p', { class: 'evidence__note', text: note }) : null,
+    el('p', { class: 'evidence__foot' }, [
+      tag ? el('span', { class: 'evidence__tag', text: tag }) : null,
+      file ? el('span', { class: 'evidence__file', text: file }) : null,
+      url
+        ? el('a', {
+            class: 'evidence__link',
+            href: url,
+            target: '_blank',
+            rel: 'noreferrer',
+            text: linkLabel,
+          })
+        : null,
+    ]),
+  ]);
+
+  return el('figure', { class: 'evidence' }, [frame, cap]);
+}
+
+/** 妆具档案章节：正文 + 本章图片 + 本章参考链接 */
+function toolChapters(chapters = []) {
+  if (!chapters.length) return null;
+  return el(
+    'div',
+    { class: 'archive-chapters' },
+    chapters.map((chapter) => {
+      const head = el('div', { class: 'doc-block__head' }, [
+        el('h4', { class: 'doc-block__title', text: chapter.title || '' }),
+      ]);
+      const body = el('div', { class: 'doc-block__body' }, paragraphs(chapter.content));
+      const figures = (chapter.images || []).map((image) =>
+        evidenceFigure({
+          src: image.src,
+          alt: image.name,
+          title: image.name || image.artifactName || '',
+          meta: [image.dynasty, image.institution].filter(Boolean),
+          note: image.note,
+          file: image.file,
+          tag: image.license,
+          url: image.url,
+        })
+      );
+      // 图片脚注已列出逐张来源链接时不重复列出本章同一链接
+      const figureUrls = new Set((chapter.images || []).map((image) => image.url).filter(Boolean));
+      const linkedSources = (chapter.sources || []).filter((s) => !s.url || !figureUrls.has(s.url));
+      const sources = linkedSources.length
+        ? el(
+            'ul',
+            { class: 'doc-sources' },
+            linkedSources.map((s) =>
+              el('li', {}, [
+                s.url
+                  ? el('a', { href: s.url, target: '_blank', rel: 'noreferrer', text: s.label || s.url })
+                  : el('span', { text: s.label || '' }),
+              ])
+            )
+          )
+        : null;
+      return el('section', { class: 'doc-block' }, [head, body, ...figures, sources]);
+    })
+  );
+}
+
+return {drawerHead,paragraphs,evidenceFigure,toolChapters};
 },
 "src/state/tangExternal.js":function(require){
 const { applyMakeupState, getState, subscribe } = require("src/store/tangStore.js");

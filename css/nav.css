@@ -86,3 +86,25 @@ html.is-viewing .site-nav {
   .site-nav__link,
   .site-nav__item { letter-spacing: 0.2em; text-indent: 0.2em; }
 }
+
+/* 妆史页仅保留返回入口，与梳妆首页按钮风格一致。 */
+.site-nav__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 16px;
+  border: 1px solid #ad8d66;
+  background: rgba(255,249,238,.88);
+  color: #6f4c33;
+  font-family: var(--font-body);
+  font-size: clamp(14px, 1vw, 17px);
+  letter-spacing: .10em;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background .2s, border-color .2s;
+}
+.site-nav__back:hover, .site-nav__back:focus-visible {
+  background: #e8d7bb;
+  border-color: #945e48;
+}

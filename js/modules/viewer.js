@@ -116,7 +116,7 @@
   /* -------------------------------------------------------------- 焦点 */
 
   function focusables() {
-    return dom.qa(".site-nav [data-nav], .viewer__step, .viewer__close");
+    return dom.qa(".site-nav [data-nav], .site-nav__back, .viewer__step, .viewer__close");
   }
 
   function focusFirst() {

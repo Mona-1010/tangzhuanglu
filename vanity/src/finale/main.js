@@ -1,5 +1,6 @@
 import { MIRROR, PORTRAIT_CANVAS, PORTRAIT_PLACEMENT } from '../data/tangSceneLayout.js';
 import { makeupById, makeupGroups, resolveLayers } from '../data/tangMakeups.js';
+import { makeupKnowledge } from '../data/tangKnowledge.js';
 import { applyLayers } from '../components/mirrorPortrait.js';
 
 /**
@@ -43,6 +44,7 @@ function sanitize(state) {
     if (!option || option.category !== group.key) continue;
     out[group.stateKey] = value;
   }
+  if (!out.hair) for (const key of ['flower','comb','buyao','hairpin']) delete out[key];
   return out;
 }
 
@@ -437,7 +439,28 @@ async function renderPng(makeup, scale) {
   return { canvas, bounds, ratio };
 }
 
+function compactArchive(entry) {
+  // Reuse complete sentences from verified archive prose, never editorial metadata.
+  const sentences = (entry.intro || []).flatMap(part=>
+    (part.text || '').match(/[^。！？]+[。！？]?/g) || []
+  ).map(s=>s.trim()).filter(Boolean);
+  const first = sentences[0] || '';
+  const next = sentences[1] || '';
+  return first.length < 25 && first.length + next.length <= 65 ? first + next : first;
+}
+
+function selectedArchives(state) {
+  const clean = sanitize(state);
+  return LABEL_ORDER.map(key => {
+    const id = key === 'base' ? (clean.base === 'powder' ? 'TANG_M006' : null) : clean[key];
+    const entry = makeupKnowledge[id];
+    if (!entry) return null;
+    return { label: makeupGroups[key].tab, name: makeupById.get(id)?.name || entry.name, period: entry.category === '眉妆' ? entry.period : '', summary: compactArchive(entry), intro: entry.intro || [], images: (entry.images || []).map(i=>({...i,src:assetUrl(i.src)})) };
+  }).filter(Boolean);
+}
+
 window.TZL_TANG = {
+  selectedArchives,
   PORTRAIT_CANVAS,
   MIRROR,
   assetUrl,

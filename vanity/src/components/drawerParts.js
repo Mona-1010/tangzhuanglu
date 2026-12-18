@@ -50,7 +50,7 @@ export function evidenceFigure({ src, alt, title, meta = [], note, file, tag, ur
       })
     );
   } else {
-    frame.append(el('span', { class: 'evidence__missing', text: '暂无图像' }));
+    return null;
   }
 
   const cap = el('figcaption', { class: 'evidence__cap' }, [

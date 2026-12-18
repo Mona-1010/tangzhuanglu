@@ -136,6 +136,21 @@
     }
 
     renderSwatches(swatchHost, tang ? tang.describe(makeup) : []);
+    var archives = dom.byId("jp-selected-archives");
+    if (archives && tang && tang.selectedArchives) {
+      var entries = tang.selectedArchives(makeup);
+      if (!entries.length) archives.appendChild(dom.el("p","jp-archive-empty","尚未施妆。重返镜前，即可选择妆饰。"));
+      entries.forEach(function(entry){
+        var article=dom.el("article","jp-archive");
+        var heading=dom.el("div","jp-archive-header");
+        if(entry.label!==entry.name)heading.appendChild(dom.el("span","jp-archive-category",entry.label));
+        heading.appendChild(dom.el("h2","jp-archive-title",entry.name));
+        if(entry.period)heading.appendChild(dom.el("span","jp-archive-period",entry.period));
+        article.appendChild(heading);
+        if(entry.summary)article.appendChild(dom.el("p","jp-archive-copy",entry.summary));
+        archives.appendChild(article);
+      });
+    }
 
     /* 以本地文件方式（file://）打开时，浏览器会把本地图片视为跨源，
        画布无法导出；这里提前说明，避免点击后才看到失败提示。 */
@@ -146,7 +161,7 @@
 
     /* ---------------- 重返镜前：带上校验后的妆容 ---------------- */
     var cleanMakeup = tang && tang.sanitize ? tang.sanitize(makeup) : makeup;
-    var backUrl = api ? api.url("shuzhuang.html", cleanMakeup) : "shuzhuang.html";
+    var backUrl = api ? api.url("index.html", cleanMakeup) : "index.html";
     if (navVanity) navVanity.setAttribute("href", backUrl);
     if (backBtn) {
       dom.on(backBtn, "click", function () { window.location.href = backUrl; });

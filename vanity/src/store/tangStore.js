@@ -41,6 +41,10 @@ const store = {
   },
 };
 
+const ACCESSORIES = ['flower', 'comb', 'buyao', 'hairpin'];
+function enforceHair(makeup) {
+  if (!makeup.hair) for (const key of ACCESSORIES) makeup[key] = null;
+}
 const listeners = new Set();
 
 export function subscribe(fn) {
@@ -93,6 +97,7 @@ function closeKnowledgeState() {
 export function selectMakeup(makeupId) {
   const option = makeupById.get(makeupId);
   if (!option) return;
+  if (ACCESSORIES.includes(option.category) && !store.makeup.hair) return;
   const group = makeupGroups[option.category];
   const key = group.stateKey;
 
@@ -107,6 +112,7 @@ export function selectMakeup(makeupId) {
     store.drawer.activeMakeupId = store.makeup[key] ? option.id : null;
   }
 
+  enforceHair(store.makeup);
   // 换妆即展开对应知识与史料；取消选择则收回
   if (store.drawer.activeMakeupId && store.makeup[key] !== false && store.makeup[key] !== null) {
     openKnowledge(store.drawer.activeMakeupId);
@@ -122,6 +128,7 @@ export function clearCategory(category) {
   if (!group) return;
   if (category === 'base') return; // 底妆始终二选一
   store.makeup[group.stateKey] = group.mode === 'toggle' ? false : null;
+  enforceHair(store.makeup);
   if (store.drawer.activeMakeupId && makeupById.get(store.drawer.activeMakeupId)?.category === category) {
     store.drawer.activeMakeupId = null;
   }
@@ -138,10 +145,11 @@ export function openTool(toolId) {
   store.drawer.toolId = toolId;
   store.drawer.stage = tool.hasMakeup ? 'makeup-select' : 'tool-intro';
   const groups = tool.groups || [];
-  store.drawer.activeGroup = groups[0] || null;
-  const group = groups[0] ? makeupGroups[groups[0]] : null;
+  store.drawer.activeGroup = groups.find(key=>pickSelectedInGroup(makeupGroups[key])) || groups[0] || null;
+  const group = store.drawer.activeGroup ? makeupGroups[store.drawer.activeGroup] : null;
   store.drawer.activeMakeupId = group ? pickSelectedInGroup(group) : null;
-  closeKnowledgeState();
+  if (store.drawer.activeMakeupId) openKnowledge(store.drawer.activeMakeupId);
+  else closeKnowledgeState();
   emit();
 }
 
@@ -202,6 +210,7 @@ export function applyMakeupState(partial) {
     next[group.stateKey] = option.id;
   }
 
+  enforceHair(next);
   const changed = Object.keys(next).some((k) => next[k] !== store.makeup[k]);
   store.makeup = next;
   store.drawer.activeMakeupId = store.drawer.activeGroup

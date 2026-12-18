@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>唐妆录 · 唐代女性妆饰文化数字互动网站</title>
+<meta name="description" content="唐妆录：以传世绘画、墓葬壁画、考古实物与文献为依据，呈现唐代女性的妆容、发式、发饰与梳妆用具。">
+<meta name="theme-color" content="#e2d4bd">
+
+<link rel="preload" as="image" href="assets/img/paper-mountain.jpg">
+
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/hero.css">
+<link rel="stylesheet" href="css/eras.css">
+<link rel="stylesheet" href="css/viewer.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/hero-tuning.css">
+<link rel="stylesheet" href="css/hero-layout-custom.css">
+</head>
+
+<body>
+
+<!-- ==========================================================================
+     图层 0 · 宣纸淡墨山影
+     固定在视口内，首页与妆史共用，纵向滚动时纸张保持连续。
+     ========================================================================== -->
+<div class="paper-stage" aria-hidden="true">
+  <div class="paper-stage__art" data-bg-layer></div>
+  <div class="paper-stage__grain"></div>
+  <div class="paper-stage__vignette"></div>
+</div>
+
+<!-- ==========================================================================
+     固定导航（站点接口层，后续并入梳妆台站点时只需替换 href）
+     ========================================================================== -->
+<header class="site-nav" id="site-nav">
+  <nav aria-label="返回梳妆">
+    <a class="site-nav__back" href="index.html">← 返回梳妆</a>
+  </nav>
+</header>
+
+<main id="main">
+
+  <!-- ========================================================================
+       第一部分 · 首页序言
+       图层自下而上：宣纸（全局）→ 人物 → 文字 → 下箭头
+       ======================================================================== -->
+
+
+  <!-- ========================================================================
+       第二部分 · 妆史导览
+       五个闭合卷轴由 js/data/eras.js 渲染，点击后展开共用画卷模板。
+       ======================================================================== -->
+  <section class="eras" id="zaoshi" data-section="eras" aria-labelledby="eras-heading">
+    <h2 id="eras-heading" style="font-size:clamp(22px,3vw,36px);font-weight:400;letter-spacing:.22em;color:#69513d;margin:0">唐代妆史</h2>
+
+    <div class="eras__row" id="eras-row"><!-- 卷轴由 JS 注入 --></div>
+
+
+  </section>
+</main>
+
+<!-- ==========================================================================
+     展开卷轴
+     —— 共用模板；轴杆从中间向两端移动，纸面按需揭示。
+     ========================================================================== -->
+<div class="viewer" id="viewer" role="dialog" aria-modal="false"
+     aria-labelledby="viewer-title" hidden>
+  <div class="viewer__veil" data-viewer-close><div class="paper-stage__art"></div><div class="paper-stage__grain"></div><div class="paper-stage__vignette"></div></div>
+
+  <div class="viewer__frame">
+    <div class="unroll" id="unroll">
+      <div class="unroll__paper">
+        <div class="sheet" id="sheet"><!-- 内容由 JS 依数据渲染 --></div>
+      </div>
+      <div class="unroll__rod unroll__rod--left" aria-hidden="true">
+        <img src="assets/img/scroll-open-rod-left.png" alt="">
+      </div>
+      <div class="unroll__rod unroll__rod--right" aria-hidden="true">
+        <img src="assets/img/scroll-open-rod-right.png" alt="">
+      </div>
+    </div>
+  </div>
+
+  <!-- 窄屏：卷轴保持比例作为图形，正文改在此处呈现（与画卷模板同源） -->
+  <div class="sheet-mobile" id="sheet-mobile"></div>
+
+  <button class="viewer__step viewer__step--prev" type="button" data-era-step="-1" aria-label="上一时期">
+    <svg viewBox="0 0 17 30" aria-hidden="true" focusable="false">
+      <path d="M13 2 L4 15 L13 28" fill="none" stroke="currentColor"
+            stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <button class="viewer__step viewer__step--next" type="button" data-era-step="1" aria-label="下一时期">
+    <svg viewBox="0 0 17 30" aria-hidden="true" focusable="false">
+      <path d="M4 2 L13 15 L4 28" fill="none" stroke="currentColor"
+            stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <button class="viewer__close" type="button" data-viewer-close>
+    <span>收起</span>
+    <span class="viewer__close-line" aria-hidden="true"></span>
+  </button>
+</div>
+
+<!-- ==========================================================================
+     脚本：数据 → 模块 → 启动（经典脚本，便于本地双击直接打开）
+     ========================================================================== -->
+<script src="js/data/eras.js"></script>
+<script src="js/data/site.js"></script>
+<script src="js/lib/dom.js"></script>
+
+
+<script src="js/modules/eras.js"></script>
+<script src="js/modules/sound.js"></script>
+<script src="js/modules/viewer.js"></script>
+<script src="js/app.js"></script>
+<script src="js/lib/tangState.js"></script>
+<script>(function(){var api=window.TZLState,raw=api.readUrlRaw();if(raw){document.querySelectorAll('a[href="index.html"]').forEach(function(a){a.href=api.url('index.html',raw);});}})();</script>
+</body>
+</html>
